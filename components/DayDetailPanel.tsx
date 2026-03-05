@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Day, Activity, DrivingActivity } from '@/types';
 import { useTrip } from '@/lib/store';
 import { getValidationEmoji, getValidationColor } from '@/lib/validation';
+import { getEffectiveDeparture, computeArrivalTime } from '@/lib/departureTimeUtils';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import AddActivityForm from './AddActivityForm';
 import ActivityDiscoveryModal from './ActivityDiscoveryModal';
@@ -216,12 +217,18 @@ export default function DayDetailPanel({ day, onClose, onAddActivity }: DayDetai
                                   {activity.notes && (
                                     <p className="text-xs text-gray-400 mt-1 truncate">{activity.notes}</p>
                                   )}
-                                  {activity.type === 'driving' && (activity as DrivingActivity).departureTime && (
-                                    <span className="text-xs text-gray-400">
-                                      🕐 {(activity as DrivingActivity).departureTime}
-                                      {(activity as DrivingActivity).arrivalTime && ` → ${(activity as DrivingActivity).arrivalTime}`}
-                                    </span>
-                                  )}
+                                  {activity.type === 'driving' && (() => {
+                                    const drive = activity as DrivingActivity;
+                                    const dep = getEffectiveDeparture(drive);
+                                    if (!dep.time) return null;
+                                    const arrival = computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0);
+                                    return (
+                                      <span className={`text-xs ${dep.isRecommended ? 'text-orange-500' : 'text-gray-400'}`}>
+                                        {dep.isRecommended ? '⏰ Recommended: depart' : '🕐'} {dep.time}
+                                        {arrival && ` → arrive ~${arrival}`}
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <button
