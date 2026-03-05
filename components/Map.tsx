@@ -137,6 +137,16 @@ export default function TripMap(props: MapProps = {}) {
   const isDaySelected = (dayNum: number) =>
     selectedDays.length === 0 || selectedDays.includes(dayNum);
 
+  // Helper: format "Day 6 · Sun, Jun 7" label from a day number
+  const formatDayLabel = useCallback((dayNumber: number): string => {
+    const day = trip?.days.find(d => d.dayNumber === dayNumber);
+    if (!day?.date) return `Day ${dayNumber}`;
+    const d = day.date instanceof Date ? day.date : new Date(day.date as unknown as string);
+    if (isNaN(d.getTime())) return `Day ${dayNumber}`;
+    const formatted = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(d);
+    return `Day ${dayNumber} · ${formatted}`;
+  }, [trip]);
+
   // Helper: show a drive time InfoWindow at a given position
   const showDriveTimeTooltip = useCallback((position: google.maps.LatLng | null, label: string) => {
     if (!map || !position) return;
@@ -347,7 +357,8 @@ export default function TripMap(props: MapProps = {}) {
         const mins = Math.floor((totalSeconds % 3600) / 60);
         const timeStr = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
         const distMi = (totalDistance * 0.000621371).toFixed(0);
-        const hoverLabel = `🚗 ${timeStr} · ${distMi} mi<br/><span style="font-size:11px;color:#6b7280">Day ${day.dayNumber}: ${startName} → ${endName}</span>`;
+        const dayLabel = formatDayLabel(day.dayNumber);
+        const hoverLabel = `🚗 ${timeStr} · ${distMi} mi<br/><span style="font-size:11px;color:#6b7280">${dayLabel}: ${startName} → ${endName}</span>`;
 
         // Dashed visible polyline (day color)
         const dashedLine = new google.maps.Polyline({
@@ -411,7 +422,7 @@ export default function TripMap(props: MapProps = {}) {
         }
       );
     });
-  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip]);
+  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip, formatDayLabel]);
 
   // Dashed polylines for driving activity start→end (per-segment, no waypoints)
   useEffect(() => {
@@ -480,7 +491,8 @@ export default function TripMap(props: MapProps = {}) {
                       : '') +
                     `</span>`
                   : '';
-                const label = `🚗 ${element.duration?.text} · ${element.distance?.text}<br/><span style="font-size:11px;color:#6b7280">${drive.startLocation.name} → ${drive.endLocation.name}</span>${depStr}`;
+                const drvDayLabel = formatDayLabel(drive.dayNumber);
+                const label = `🚗 ${element.duration?.text} · ${element.distance?.text}<br/><span style="font-size:11px;color:#6b7280">${drvDayLabel}: ${drive.startLocation.name} → ${drive.endLocation.name}</span>${depStr}`;
                 driveTimeCache.current.set(driveHoverKey, label);
                 showDriveTimeTooltip(e.latLng, label);
               }
@@ -557,7 +569,7 @@ export default function TripMap(props: MapProps = {}) {
         }
       }
     });
-  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip]);
+  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip, formatDayLabel]);
 
   // Dotted connector lines from each drive's endLocation to the next non-driving activity
   useEffect(() => {
