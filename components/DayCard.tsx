@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Day } from '@/types';
+import { Day, DrivingActivity } from '@/types';
 import { useTrip } from '@/lib/store';
 import { fetchWeatherForLocation, getWeatherEmoji } from '@/lib/weather';
 import { getValidationEmoji } from '@/lib/validation';
+import { getEffectiveDeparture, computeArrivalTime } from '@/lib/departureTimeUtils';
 
 interface DayCardProps {
   day: Day;
@@ -121,7 +122,19 @@ export default function DayCard({ day, isSelected, onSelect }: DayCardProps) {
                 <p className={`font-medium truncate ${activityColors[activity.type]}`}>
                   {activity.name}
                 </p>
-                {activity.isDogFriendly && (
+                {activity.type === 'driving' && (() => {
+                  const drive = activity as DrivingActivity;
+                  const dep = getEffectiveDeparture(drive);
+                  if (!dep.time) return null;
+                  const arrival = computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0);
+                  return (
+                    <span className={`text-xs ${dep.isRecommended ? 'text-gray-400' : 'text-gray-500'}`}>
+                      {dep.isRecommended ? '⏰' : '🕐'} {dep.time}
+                      {arrival && ` → ${arrival}`}
+                    </span>
+                  );
+                })()}
+                {activity.type !== 'driving' && activity.isDogFriendly && (
                   <span className="text-xs text-green-600">🐕 Dog-friendly</span>
                 )}
               </div>
