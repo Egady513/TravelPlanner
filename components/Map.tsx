@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTrip } from '@/lib/store';
-import { Activity, Coordinates, ActivityType, DrivingActivity } from '@/types';
+import { Activity, ActivityType, DrivingActivity } from '@/types';
 import { getEffectiveDeparture, computeArrivalTime } from '@/lib/departureTimeUtils';
-import AddActivityForm from './AddActivityForm';
 import MarkerInfoWindow from './MarkerInfoWindow';
 
 interface MapProps {
@@ -87,10 +86,6 @@ export default function TripMap(props: MapProps = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
-
-  // Form state
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [clickedCoords, setClickedCoords] = useState<Coordinates | null>(null);
 
   // Info window state
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
@@ -192,15 +187,6 @@ export default function TripMap(props: MapProps = {}) {
           zoomControl: true,
         });
 
-        // Click to add activity
-        mapInstance.addListener('click', (e: google.maps.MapMouseEvent) => {
-          if (e.latLng) {
-            setClickedCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
-            setShowAddForm(true);
-            setSelectedActivity(null);
-          }
-        });
-
         if (!cancelled) {
           setMap(mapInstance);
           setLoading(false);
@@ -258,7 +244,6 @@ export default function TripMap(props: MapProps = {}) {
 
       marker.addListener('click', () => {
         setSelectedActivity(activity);
-        setShowAddForm(false);
       });
 
       markersRef.current.set(activity.id, marker);
@@ -840,21 +825,6 @@ export default function TripMap(props: MapProps = {}) {
           </div>
         </div>
       )}
-
-      {/* Add Activity Form Overlay */}
-      {showAddForm && clickedCoords && typeof window !== 'undefined' &&
-        createPortal(
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <AddActivityForm
-              coordinates={clickedCoords}
-              onClose={() => {
-                setShowAddForm(false);
-                setClickedCoords(null);
-              }}
-            />
-          </div>,
-          document.body
-        )}
 
       {/* Marker Info Window Overlay */}
       {selectedActivity && typeof window !== 'undefined' &&
