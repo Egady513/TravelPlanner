@@ -12,6 +12,8 @@ IMPORTANT checks to make:
 2. Check for days with no lodging (hotel or camping activity) — that's a planning gap.
 3. Flag consecutive camping nights 3+ before a strenuous day.
 4. Check dog-friendly conflicts if hasDog=true.
+5. If a driving activity has no departureTime AND no recommendedDepartureTime AND estimatedDriveHours > 3, suggest a departure time based on drivingPreference (early=7am, late=10am, flexible=8:30am).
+6. If a day has 3+ non-driving activities AND total driving > 4h, warn the day may be overpacked.
 
 Return ONLY a JSON array: [{"id":"tip-1","message":"...","type":"warning|info|suggestion"}]
 - type "warning" = something that needs fixing (long drive, missing lodging, dog conflict)
