@@ -8,6 +8,7 @@ import type {
   DrivingActivity,
   TripPace,
 } from '../types/index';
+import { getEffectiveDeparture, computeArrivalTime } from './departureTimeUtils';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -192,6 +193,39 @@ export function validateDay(
         });
       }
     }
+  }
+
+  // Rule 9: Late camping arrival — warn if drive arrival + camping on same day after 19:00
+  for (const act of day.activities) {
+    if (act.type === 'driving') {
+      const drive = act as DrivingActivity;
+      const dep = getEffectiveDeparture(drive);
+      if (dep.time && drive.estimatedDriveHours) {
+        const arrival = computeArrivalTime(dep.time, drive.estimatedDriveHours);
+        if (arrival && tonightLodging === 'camping') {
+          const [arrH] = arrival.split(':').map(Number);
+          if (arrH >= 19) {
+            messages.push({
+              level: 'warning',
+              message: `Arriving ~${arrival} after dark with camping planned`,
+              suggestion: 'Consider departing earlier or booking a nearby hotel',
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Rule 10: Day overpacked — too many activities after a long drive
+  const drives = day.activities.filter(a => a.type === 'driving') as DrivingActivity[];
+  const totalDriveHours = drives.reduce((sum, d) => sum + (d.estimatedDriveHours ?? 0), 0);
+  const nonDriving = day.activities.filter(a => a.type !== 'driving' && !a.isContinuingStay);
+  if (totalDriveHours >= 4 && nonDriving.length >= 3) {
+    messages.push({
+      level: 'warning',
+      message: `${nonDriving.length} activities + ${totalDriveHours.toFixed(1)}h driving — day may be overpacked`,
+      suggestion: 'Consider moving some activities to adjacent days',
+    });
   }
 
   if (messages.length === 0) {
