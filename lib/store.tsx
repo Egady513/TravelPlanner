@@ -1,9 +1,10 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
-import { Trip, Activity, WeatherData, Day, TripPreferences } from '@/types';
+import { Trip, Activity, WeatherData, Day, TripPreferences, DrivingActivity, DrivingPreference } from '@/types';
 import { storage } from './storage';
 import { validateTrip } from './validation';
+import { computeRecommendedDeparture } from './departureTimeUtils';
 import { logRemovedItemToDb, saveScoutAction } from './supabase';
 
 export interface RouteChangePayload {
@@ -76,6 +77,24 @@ export function TripProvider({ children }: { children: ReactNode }) {
     return () => { if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); } };
   }, [trip, isInitialized]);
 
+  /** Enrich driving activities on a set of days with recommendedDepartureTime */
+  const enrichDrivingDepartures = useCallback((days: Day[], drivingPreference: DrivingPreference): Day[] => {
+    return days.map(day => ({
+      ...day,
+      activities: day.activities.map(activity => {
+        if (activity.type !== 'driving') return activity;
+        const drive = activity as DrivingActivity;
+        // Don't overwrite if user has manually set a departure time
+        if (drive.departureTime) return activity;
+        const recommended = computeRecommendedDeparture(drive, day, drivingPreference);
+        if (recommended && recommended !== drive.recommendedDepartureTime) {
+          return { ...drive, recommendedDepartureTime: recommended } as Activity;
+        }
+        return activity;
+      }),
+    }));
+  }, []);
+
   const setTrip = useCallback((newTrip: Trip) => {
     const validatedDays = validateTrip(newTrip);
     const validatedTrip = { ...newTrip, days: validatedDays };
@@ -116,7 +135,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
         if (toAdd.length === 0) return day;
         return { ...day, activities: [...day.activities, ...toAdd] };
       });
-      const tripWithUpdates = { ...prev, days: updatedDays };
+      const enrichedDays = enrichDrivingDepartures(updatedDays, prev.drivingPreference);
+      const tripWithUpdates = { ...prev, days: enrichedDays };
       const validatedDays = validateTrip(tripWithUpdates);
       return { ...tripWithUpdates, days: validatedDays };
     });
@@ -150,7 +170,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
           activity.id === activityId ? { ...activity, ...updates } : activity
         ),
       }));
-      const tripWithUpdates = { ...prev, days: updatedDays };
+      const enrichedDays = enrichDrivingDepartures(updatedDays, prev.drivingPreference);
+      const tripWithUpdates = { ...prev, days: enrichedDays };
       const validatedDays = validateTrip(tripWithUpdates);
       return { ...tripWithUpdates, days: validatedDays };
     });
@@ -162,7 +183,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
       const updatedDays = prev.days.map(day =>
         day.dayNumber === dayNumber ? { ...day, activities } : day
       );
-      const tripWithUpdates = { ...prev, days: updatedDays };
+      const enrichedDays = enrichDrivingDepartures(updatedDays, prev.drivingPreference);
+      const tripWithUpdates = { ...prev, days: enrichedDays };
       const validatedDays = validateTrip(tripWithUpdates);
       return { ...tripWithUpdates, days: validatedDays };
     });
@@ -208,7 +230,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
         date: safeParseDate(day.date),
         activities: Array.isArray(day.activities) ? day.activities : [],
       }));
-      const updatedTrip = { ...prev, days: normalizedDays, endDate: newEndDate ?? prev.endDate };
+      const enrichedDays = enrichDrivingDepartures(normalizedDays, prev.drivingPreference);
+      const updatedTrip = { ...prev, days: enrichedDays, endDate: newEndDate ?? prev.endDate };
       const validatedDays = validateTrip(updatedTrip);
       const finalTrip = { ...updatedTrip, days: validatedDays };
       saveScoutAction(
