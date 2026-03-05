@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTrip } from '@/lib/store';
 import { Activity, Coordinates, ActivityType, DrivingActivity } from '@/types';
+import { getEffectiveDeparture, computeArrivalTime } from '@/lib/departureTimeUtils';
 import AddActivityForm from './AddActivityForm';
 import MarkerInfoWindow from './MarkerInfoWindow';
 
@@ -470,7 +471,16 @@ export default function TripMap(props: MapProps = {}) {
             if (status === 'OK' && result) {
               const element = result.rows[0]?.elements[0];
               if (element?.status === 'OK') {
-                const label = `🚗 ${element.duration?.text} · ${element.distance?.text}<br/><span style="font-size:11px;color:#6b7280">${drive.startLocation.name} → ${drive.endLocation.name}</span>`;
+                const dep = getEffectiveDeparture(drive);
+                const depStr = dep.time
+                  ? `<br/><span style="font-size:11px;color:${dep.isRecommended ? '#f97316' : '#6b7280'}">` +
+                    `${dep.isRecommended ? '⏰ Rec. depart' : '🕐 Depart'} ${dep.time}` +
+                    (computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0)
+                      ? ` → arrive ~${computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0)}`
+                      : '') +
+                    `</span>`
+                  : '';
+                const label = `🚗 ${element.duration?.text} · ${element.distance?.text}<br/><span style="font-size:11px;color:#6b7280">${drive.startLocation.name} → ${drive.endLocation.name}</span>${depStr}`;
                 driveTimeCache.current.set(driveHoverKey, label);
                 showDriveTimeTooltip(e.latLng, label);
               }
