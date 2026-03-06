@@ -448,48 +448,44 @@ export default function TripMap(props: MapProps = {}) {
         { lat: endCoords.lat, lng: endCoords.lng, name: drive.endLocation.name },
       ];
 
-      // The hover tooltip key is per-drive (start→end total), same for all segments of this drive
-      const driveHoverKey = `drive|${startCoords.lat},${startCoords.lng}|${endCoords.lat},${endCoords.lng}`;
+      const drvDayLabel = formatDayLabel(drive.dayNumber);
 
-      const attachHover = (polyline: google.maps.Polyline) => {
+      // Build a per-segment hover label from DirectionsResult leg data
+      const buildSegmentLabel = (fromName: string, toName: string, dirResult?: google.maps.DirectionsResult): string => {
+        const leg = dirResult?.routes[0]?.legs[0];
+        const timeText = leg?.duration?.text ?? '';
+        const distText = leg?.distance?.text ?? '';
+        const metrics = timeText && distText ? `${timeText} · ${distText}` : timeText || distText || '';
+        const dep = getEffectiveDeparture(drive);
+        const depStr = dep.time
+          ? `<br/><span style="font-size:11px;color:${dep.isRecommended ? '#f97316' : '#6b7280'}">` +
+            `${dep.isRecommended ? '⏰ Rec. depart' : '🕐 Depart'} ${dep.time}` +
+            (computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0)
+              ? ` → arrive ~${computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0)}`
+              : '') +
+            `</span>`
+          : '';
+        return `🚗 ${metrics}<br/><span style="font-size:11px;color:#6b7280">${drvDayLabel}: ${fromName} → ${toName}</span>${depStr}`;
+      };
+
+      const attachSegmentHover = (polyline: google.maps.Polyline, segCacheKey: string, fromName: string, toName: string) => {
         polyline.addListener('mouseover', (e: google.maps.MapMouseEvent) => {
-          if (driveTimeCache.current.has(driveHoverKey)) {
-            showDriveTimeTooltip(e.latLng, driveTimeCache.current.get(driveHoverKey)!);
+          if (driveTimeCache.current.has(segCacheKey)) {
+            showDriveTimeTooltip(e.latLng, driveTimeCache.current.get(segCacheKey)!);
             return;
           }
-          const service = new google.maps.DistanceMatrixService();
-          service.getDistanceMatrix({
-            origins: [drive.startLocation.coordinates],
-            destinations: [drive.endLocation.coordinates],
-            travelMode: google.maps.TravelMode.DRIVING,
-            unitSystem: google.maps.UnitSystem.IMPERIAL,
-          }, (result, status) => {
-            if (status === 'OK' && result) {
-              const element = result.rows[0]?.elements[0];
-              if (element?.status === 'OK') {
-                const dep = getEffectiveDeparture(drive);
-                const depStr = dep.time
-                  ? `<br/><span style="font-size:11px;color:${dep.isRecommended ? '#f97316' : '#6b7280'}">` +
-                    `${dep.isRecommended ? '⏰ Rec. depart' : '🕐 Depart'} ${dep.time}` +
-                    (computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0)
-                      ? ` → arrive ~${computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0)}`
-                      : '') +
-                    `</span>`
-                  : '';
-                const drvDayLabel = formatDayLabel(drive.dayNumber);
-                const label = `🚗 ${element.duration?.text} · ${element.distance?.text}<br/><span style="font-size:11px;color:#6b7280">${drvDayLabel}: ${drive.startLocation.name} → ${drive.endLocation.name}</span>${depStr}`;
-                driveTimeCache.current.set(driveHoverKey, label);
-                showDriveTimeTooltip(e.latLng, label);
-              }
-            }
-          });
+          // Try to build label from cached DirectionsResult
+          const dirResult = directionsCache.current.get(segCacheKey);
+          const label = buildSegmentLabel(fromName, toName, dirResult ?? undefined);
+          driveTimeCache.current.set(segCacheKey, label);
+          showDriveTimeTooltip(e.latLng, label);
         });
         polyline.addListener('mouseout', () => {
           driveTimeInfoWindow.current?.close();
         });
       };
 
-      const makeDashedPolyline = (path: google.maps.LatLng[] | google.maps.MVCArray<google.maps.LatLng>) => {
+      const makeDashedPolyline = (path: google.maps.LatLng[] | google.maps.MVCArray<google.maps.LatLng>, segCacheKey: string, fromName: string, toName: string) => {
         // White halo underneath — gives the "nav app" premium feel
         const halo = new google.maps.Polyline({
           path,
@@ -513,7 +509,7 @@ export default function TripMap(props: MapProps = {}) {
           zIndex: 2,
         });
         drivingPolylinesRef.current.push(polyline);
-        attachHover(polyline);
+        attachSegmentHover(polyline, segCacheKey, fromName, toName);
       };
 
       // Iterate over consecutive pairs of stops — one DirectionsService call per pair
@@ -525,7 +521,7 @@ export default function TripMap(props: MapProps = {}) {
         segmentIndex++;
 
         if (directionsCache.current.has(segCacheKey)) {
-          makeDashedPolyline(directionsCache.current.get(segCacheKey)!.routes[0].overview_path);
+          makeDashedPolyline(directionsCache.current.get(segCacheKey)!.routes[0].overview_path, segCacheKey, segFrom.name, segTo.name);
         } else {
           // Stagger requests 150ms apart to avoid OVER_QUERY_LIMIT
           setTimeout(() => {
@@ -539,14 +535,14 @@ export default function TripMap(props: MapProps = {}) {
               (result, status) => {
                 if (status === 'OK' && result) {
                   directionsCache.current.set(segCacheKey, result);
-                  makeDashedPolyline(result.routes[0].overview_path);
+                  makeDashedPolyline(result.routes[0].overview_path, segCacheKey, segFrom.name, segTo.name);
                 } else {
                   console.error(`[Map] DirectionsService status=${status} for drive "${drive.name}" segment (${segFrom.name} → ${segTo.name})`);
                   // Fallback: straight dashed line for just this segment
                   makeDashedPolyline([
                     new google.maps.LatLng(segFrom.lat, segFrom.lng),
                     new google.maps.LatLng(segTo.lat, segTo.lng),
-                  ]);
+                  ], segCacheKey, segFrom.name, segTo.name);
                 }
               }
             );
