@@ -125,13 +125,25 @@ export default function DayCard({ day, isSelected, onSelect }: DayCardProps) {
                 {activity.type === 'driving' && (() => {
                   const drive = activity as DrivingActivity;
                   const dep = getEffectiveDeparture(drive);
-                  if (!dep.time) return null;
-                  const arrival = computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0);
+                  const arrival = dep.time ? computeArrivalTime(dep.time, drive.estimatedDriveHours ?? 0) : undefined;
                   return (
-                    <span className={`text-xs ${dep.isRecommended ? 'text-gray-400' : 'text-gray-500'}`}>
-                      {dep.isRecommended ? '⏰' : '🕐'} {dep.time}
-                      {arrival && ` → ${arrival}`}
-                    </span>
+                    <>
+                      {dep.time && (
+                        <span className={`text-xs ${dep.isRecommended ? 'text-gray-400' : 'text-gray-500'}`}>
+                          {dep.isRecommended ? '⏰' : '🕐'} {dep.time}
+                          {arrival && ` → ${arrival}`}
+                        </span>
+                      )}
+                      {drive.waypoints && drive.waypoints.length > 0 && (
+                        <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5">
+                          {drive.waypoints.map((wp, i) => (
+                            <span key={i} className="text-xs text-gray-400">
+                              📍 {wp.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   );
                 })()}
                 {activity.type !== 'driving' && activity.isDogFriendly && (
