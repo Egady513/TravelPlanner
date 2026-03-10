@@ -164,12 +164,47 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const updateActivity = useCallback((activityId: string, updates: Partial<Activity>) => {
     setTripState(prev => {
       if (!prev) return prev;
-      const updatedDays = prev.days.map(day => ({
+
+      // Apply the update to the target activity
+      let updatedDays = prev.days.map(day => ({
         ...day,
         activities: day.activities.map(activity =>
           activity.id === activityId ? { ...activity, ...updates } : activity
         ),
       }));
+
+      // Re-sync multi-night lodging continuing stays
+      const merged = updatedDays.flatMap(d => d.activities).find(a => a.id === activityId);
+      const isLodging = merged && (merged.type === 'hotel' || merged.type === 'camping');
+      if (isLodging && merged) {
+        // 1. Remove old continuing stays for this source activity
+        updatedDays = updatedDays.map(day => ({
+          ...day,
+          activities: day.activities.filter(a => a.sourceActivityId !== activityId),
+        }));
+        // 2. Re-create continuing stays based on new nights value
+        const nights = (merged as { nights?: number }).nights ?? 1;
+        if (nights > 1) {
+          for (let n = 1; n < nights; n++) {
+            const targetDayNumber = merged.dayNumber + n;
+            updatedDays = updatedDays.map(day => {
+              if (day.dayNumber !== targetDayNumber) return day;
+              return {
+                ...day,
+                activities: [...day.activities, {
+                  ...merged,
+                  id: crypto.randomUUID(),
+                  dayNumber: targetDayNumber,
+                  isContinuingStay: true,
+                  sourceActivityId: activityId,
+                  parentDayNumber: merged.dayNumber,
+                }],
+              };
+            });
+          }
+        }
+      }
+
       const enrichedDays = enrichDrivingDepartures(updatedDays, prev.drivingPreference);
       const tripWithUpdates = { ...prev, days: enrichedDays };
       const validatedDays = validateTrip(tripWithUpdates);

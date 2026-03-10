@@ -162,7 +162,19 @@ export default function DayCard({ day, isSelected, onSelect }: DayCardProps) {
         </div>
       )}
 
-      {day.activities.filter(a => !a.isContinuingStay).length === 0 && (
+      {/* Continuing stays (multi-night lodging from a previous day) */}
+      {day.activities.filter(a => a.isContinuingStay).map((activity) => (
+        <div key={activity.id} className="flex items-center gap-2 text-sm mt-1 opacity-60">
+          <span className="text-base flex-shrink-0">
+            {activityIcons[activity.type] ?? '🏠'}
+          </span>
+          <p className="text-xs text-gray-400 italic truncate">
+            {activity.name} <span className="text-gray-300">· continuing stay</span>
+          </p>
+        </div>
+      ))}
+
+      {day.activities.filter(a => !a.isContinuingStay).length === 0 && day.activities.filter(a => a.isContinuingStay).length === 0 && (
         <p className="text-sm text-gray-400 italic">No activities yet</p>
       )}
     </div>
