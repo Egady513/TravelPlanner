@@ -133,13 +133,13 @@ export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGP
   const activeColor = getDayColor(activeDayIndex);
 
   return (
-    <div className="flex flex-col select-none" style={{ height: 142 }}>
+    <div className="flex flex-col select-none h-full">
       {/* ── Mode toggle strip ────────────────────────────────────────────── */}
-      <div className="flex items-center gap-1.5 px-3 py-1 border-b border-gray-100 flex-shrink-0">
+      <div className="flex items-center gap-1.5 px-3 border-b border-gray-100 flex-shrink-0" style={{ minHeight: 40 }}>
         <button
           onClick={() => onModeChange('all')}
-          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-colors ${
-            mode === 'all' ? 'bg-orange-500 text-white' : 'text-gray-500 hover:bg-gray-100'
+          className={`px-3 py-2 rounded-full text-xs font-semibold transition-colors min-h-[36px] ${
+            mode === 'all' ? 'bg-orange-500 text-white' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           All Trip
@@ -147,23 +147,23 @@ export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGP
         <button
           onClick={() => hasGPS && onModeChange('remaining')}
           disabled={!hasGPS}
-          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-colors ${
+          className={`px-3 py-2 rounded-full text-xs font-semibold transition-colors min-h-[36px] ${
             mode === 'remaining' && hasGPS
               ? 'bg-orange-500 text-white'
               : hasGPS
-              ? 'text-gray-500 hover:bg-gray-100'
-              : 'text-gray-300 cursor-not-allowed'
+              ? 'text-gray-600 hover:bg-gray-100'
+              : 'text-gray-400 cursor-not-allowed opacity-50'
           }`}
           title={!hasGPS ? 'Enable location to use' : undefined}
         >
-          Remaining
+          {!hasGPS ? '🔒 Remaining' : 'Remaining'}
         </button>
         <div className="flex-1" />
         <button
           onClick={() => hasGPS && onCenterGPS()}
           disabled={!hasGPS}
-          className={`text-base px-2 py-0.5 rounded-full transition-colors ${
-            hasGPS ? 'text-gray-500 hover:bg-gray-100' : 'text-gray-300 cursor-not-allowed'
+          className={`px-3 py-2 rounded-full text-base transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
+            hasGPS ? 'text-gray-600 hover:bg-gray-100' : 'text-gray-400 cursor-not-allowed opacity-50'
           }`}
           title={hasGPS ? 'Center on your location' : 'Enable location to use'}
           aria-label="Center map on your location"

@@ -329,10 +329,11 @@ export default function TripMap(props: MapProps = {}) {
               <div style="font-family:system-ui;padding:8px 4px;min-width:160px">
                 <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px">${activityEmojis[activity.type]} ${activity.name}</div>
                 <div style="font-size:11px;color:#6b7280;margin-bottom:8px">Day ${activity.dayNumber}</div>
-                <a href="https://maps.google.com/?daddr=${activity.coordinates.lat},${activity.coordinates.lng}"
+                <a href="https://www.google.com/maps/dir/?api=1&destination=${activity.coordinates.lat},${activity.coordinates.lng}&travelmode=driving"
                    target="_blank"
-                   style="display:block;background:#f97316;color:white;text-align:center;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none">
-                  Navigate →
+                   rel="noopener noreferrer"
+                   style="display:block;background:#f97316;color:white;text-align:center;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;letter-spacing:0.01em">
+                  🧭 Navigate →
                 </a>
               </div>
             `,

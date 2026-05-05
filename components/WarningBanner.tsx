@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ProximityAlert } from '@/hooks/useProximityAlerts';
+import { PEEK_HEIGHT } from '@/components/MobileBottomSheet';
 
 interface WarningBannerProps {
   alerts: ProximityAlert[];
@@ -20,7 +21,7 @@ export default function WarningBanner({ alerts, onDismiss }: WarningBannerProps)
   return (
     <div
       className="fixed left-0 right-0 z-40 flex flex-col gap-1.5 px-3"
-      style={{ bottom: '178px' }}
+      style={{ bottom: `${PEEK_HEIGHT + 8}px` }}
     >
       {visibleAlerts.map(alert => (
         <div

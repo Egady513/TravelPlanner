@@ -39,8 +39,10 @@ export default function MobileAddActivity({ onClose }: MobileAddActivityProps) {
         ref={sheetRef}
         className="fixed bottom-0 left-0 right-0 z-[61] bg-white rounded-t-2xl shadow-2xl"
         style={{
-          maxHeight: '90vh',
+          // dvh shrinks when mobile keyboard is open, keeping form above keyboard
+          maxHeight: 'min(90dvh, 90vh)',
           overflowY: 'auto',
+          overscrollBehavior: 'contain',
           paddingBottom: 'env(safe-area-inset-bottom)',
           animation: 'slideUpSheet 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
         }}
