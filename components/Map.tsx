@@ -165,6 +165,9 @@ export default function TripMap(props: MapProps = {}) {
   const driveTimeCache = useRef<Map<string, string>>(new Map());
   const driveTimeInfoWindow = useRef<google.maps.InfoWindow | null>(null);
 
+  // InfoWindow for mobile marker tap bubbles (Navigate deep link)
+  const markerInfoWindowRef = useRef<google.maps.InfoWindow | null>(null);
+
   const { trip, selectedDay } = useTrip();
 
   // Helper: is a given day number currently selected?
@@ -229,8 +232,9 @@ export default function TripMap(props: MapProps = {}) {
           zoomControl: isMobile ? false : true,
         });
 
-        // Click to add activity
+        // Click to add activity (and close any open marker info bubble)
         mapInstance.addListener('click', (e: google.maps.MapMouseEvent) => {
+          markerInfoWindowRef.current?.close();
           if (e.latLng) {
             setClickedCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
             setShowAddForm(true);
@@ -306,8 +310,30 @@ export default function TripMap(props: MapProps = {}) {
       });
 
       marker.addListener('click', () => {
-        setSelectedActivity(activity);
         setShowAddForm(false);
+        if (isMobile) {
+          // On mobile: show a floating info bubble with a Navigate deep link
+          markerInfoWindowRef.current?.close();
+          const iw = new google.maps.InfoWindow({
+            content: `
+              <div style="font-family:system-ui;padding:8px 4px;min-width:160px">
+                <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px">${activityEmojis[activity.type]} ${activity.name}</div>
+                <div style="font-size:11px;color:#6b7280;margin-bottom:8px">Day ${activity.dayNumber}</div>
+                <a href="https://maps.google.com/?daddr=${activity.coordinates.lat},${activity.coordinates.lng}"
+                   target="_blank"
+                   style="display:block;background:#f97316;color:white;text-align:center;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none">
+                  Navigate →
+                </a>
+              </div>
+            `,
+            pixelOffset: new google.maps.Size(0, -10),
+          });
+          iw.open(map, marker);
+          markerInfoWindowRef.current = iw;
+        } else {
+          // On desktop: open the edit/info panel
+          setSelectedActivity(activity);
+        }
       });
 
       markersRef.current.set(activity.id, marker);
@@ -350,7 +376,7 @@ export default function TripMap(props: MapProps = {}) {
       allActivities.forEach(activity => bounds.extend(activity.coordinates));
       map.fitBounds(bounds);
     }
-  }, [map, trip, visibleTypes, selectedDays]);
+  }, [map, trip, visibleTypes, selectedDays, isMobile]);
 
   // Draw real-road routes between activities in each day (via shared queue)
   // Only draw when viewing "All Days" or multiple days — single-day view uses
@@ -885,6 +911,36 @@ export default function TripMap(props: MapProps = {}) {
       map.fitBounds(bounds, 80);
     }
   }, [selectedDay, map, trip]);
+
+  // Listen for mobile-day-change events dispatched by MobileDayCard
+  useEffect(() => {
+    if (!map || !trip) return;
+
+    const handleMobileDayChange = (e: Event) => {
+      const detail = (e as CustomEvent<{ dayNumber: number }>).detail;
+      const day = trip.days.find(d => d.dayNumber === detail.dayNumber);
+      if (!day) return;
+
+      const acts = (day.activities ?? []).filter(
+        a => a.coordinates?.lat !== 0 || a.coordinates?.lng !== 0
+      );
+      if (acts.length === 0) return;
+
+      if (acts.length === 1) {
+        map.panTo(acts[0].coordinates);
+        map.setZoom(12);
+      } else {
+        const bounds = new google.maps.LatLngBounds();
+        acts.forEach(a => bounds.extend(a.coordinates));
+        map.fitBounds(bounds, { top: 100, bottom: 200, left: 40, right: 40 });
+      }
+    };
+
+    window.addEventListener("mobile-day-change", handleMobileDayChange);
+    return () => {
+      window.removeEventListener("mobile-day-change", handleMobileDayChange);
+    };
+  }, [map, trip]);
 
   return (
     <>
