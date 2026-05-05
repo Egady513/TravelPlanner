@@ -10,6 +10,7 @@ import MarkerInfoWindow from './MarkerInfoWindow';
 import { calculateGasStops } from '@/lib/gasStops';
 import { useGasStations } from '@/lib/useGasStations';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useGeoLocation } from '@/hooks/useGeoLocation';
 
 interface MapProps {
   center?: { lat: number; lng: number };
@@ -104,6 +105,8 @@ export default function TripMap(props: MapProps = {}) {
     className = 'w-full h-full'
   } = props;
   const isMobile = useIsMobile();
+  const { position: gpsPosition } = useGeoLocation();
+  const gpsMarkerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [loading, setLoading] = useState(true);
@@ -130,6 +133,10 @@ export default function TripMap(props: MapProps = {}) {
 
   // Gas station layer state (off by default)
   const [showGasLayer, setShowGasLayer] = useState(false);
+
+  // Mobile trip mode state (for "Remaining" filter)
+  const [mobilePastDayNumbers, setMobilePastDayNumbers] = useState<number[]>([]);
+  const [mobileTripMode, setMobileTripMode] = useState<'all' | 'remaining'>('all');
   const { resolvedStops: gasStops, resolveGasStops, clearStops: clearGasStops } = useGasStations();
   const gasMarkersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
 
@@ -171,8 +178,11 @@ export default function TripMap(props: MapProps = {}) {
   const { trip, selectedDay } = useTrip();
 
   // Helper: is a given day number currently selected?
-  const isDaySelected = (dayNum: number) =>
-    selectedDays.length === 0 || selectedDays.includes(dayNum);
+  // Also filters out past days in mobile "remaining" mode.
+  const isDaySelected = (dayNum: number) => {
+    if (mobileTripMode === 'remaining' && mobilePastDayNumbers.includes(dayNum)) return false;
+    return selectedDays.length === 0 || selectedDays.includes(dayNum);
+  };
 
   // Helper: format "Day 6 · Sun, Jun 7" from a day number
   const formatDayLabel = useCallback((dayNumber: number): string => {
@@ -886,6 +896,41 @@ export default function TripMap(props: MapProps = {}) {
     });
   }, [map, gasStops, showGasLayer]);
 
+  // Dispatch gas-stops-resolved event so MobileLayout can pick them up for proximity alerts
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('gas-stops-resolved', { detail: { stops: gasStops } }));
+  }, [gasStops]);
+
+  // GPS "You Are Here" dot — mobile only
+  useEffect(() => {
+    if (!map) return;
+
+    // Remove GPS marker if not mobile or no position
+    if (!isMobile || !gpsPosition) {
+      if (gpsMarkerRef.current) {
+        gpsMarkerRef.current.map = null;
+        gpsMarkerRef.current = null;
+      }
+      return;
+    }
+
+    if (!gpsMarkerRef.current) {
+      // Create pulsing blue dot marker on first position
+      const el = document.createElement('div');
+      el.style.cssText = 'width:16px;height:16px;background:#3b82f6;border-radius:50%;border:3px solid white;box-shadow:0 0 0 4px rgba(59,130,246,0.3)';
+
+      gpsMarkerRef.current = new google.maps.marker.AdvancedMarkerElement({
+        position: gpsPosition,
+        map,
+        title: 'Your location',
+        content: el,
+      });
+    } else {
+      // Update position on subsequent readings
+      gpsMarkerRef.current.position = gpsPosition;
+    }
+  }, [map, gpsPosition, isMobile]);
+
   // Sync lodging group checkbox indeterminate state
   useEffect(() => {
     if (lodgingCheckboxRef.current) {
@@ -941,6 +986,38 @@ export default function TripMap(props: MapProps = {}) {
       window.removeEventListener("mobile-day-change", handleMobileDayChange);
     };
   }, [map, trip]);
+
+  // Listen for mobile-center-gps events dispatched by MobileLayout
+  useEffect(() => {
+    if (!map) return;
+
+    const handleCenterGPS = (e: Event) => {
+      const detail = (e as CustomEvent<{ lat: number; lng: number }>).detail;
+      if (detail?.lat && detail?.lng) {
+        map.panTo({ lat: detail.lat, lng: detail.lng });
+        map.setZoom(14);
+      }
+    };
+
+    window.addEventListener('mobile-center-gps', handleCenterGPS);
+    return () => {
+      window.removeEventListener('mobile-center-gps', handleCenterGPS);
+    };
+  }, [map]);
+
+  // Listen for mobile-trip-mode-change events dispatched by MobileLayout
+  useEffect(() => {
+    const handleTripModeChange = (e: Event) => {
+      const detail = (e as CustomEvent<{ mode: 'all' | 'remaining'; pastDayNumbers: number[] }>).detail;
+      setMobileTripMode(detail.mode);
+      setMobilePastDayNumbers(detail.pastDayNumbers ?? []);
+    };
+
+    window.addEventListener('mobile-trip-mode-change', handleTripModeChange);
+    return () => {
+      window.removeEventListener('mobile-trip-mode-change', handleTripModeChange);
+    };
+  }, []);
 
   return (
     <>

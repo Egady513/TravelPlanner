@@ -2,19 +2,25 @@
 
 import { useState, useEffect } from 'react';
 import type { SheetState } from '@/hooks/useBottomSheet';
+import type { ResolvedGasStop } from '@/lib/useGasStations';
 import MobileBottomSheet from '@/components/MobileBottomSheet';
 import MobileDayCard from '@/components/MobileDayCard';
 import MobileDayDetail from '@/components/MobileDayDetail';
 import MobileTopBar from '@/components/MobileTopBar';
 import MobileAddActivity from '@/components/MobileAddActivity';
+import WarningBanner from '@/components/WarningBanner';
+import TripMap from '@/components/Map';
 import { useTrip } from '@/lib/store';
+import { useProximityAlerts } from '@/hooks/useProximityAlerts';
 
 export default function MobileLayout() {
   const [sheetState, setSheetState] = useState<SheetState>('peek');
   const [tripMode, setTripMode] = useState<'all' | 'remaining'>('all');
   const [gpsPosition, setGpsPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [showAddActivity, setShowAddActivity] = useState(false);
+  const [gasStops, setGasStops] = useState<ResolvedGasStop[]>([]);
   const { trip } = useTrip();
+  const { alerts, dismissAlert } = useProximityAlerts(gpsPosition, gasStops);
 
   // Watch GPS position
   useEffect(() => {
@@ -25,6 +31,16 @@ export default function MobileLayout() {
       { enableHighAccuracy: false, maximumAge: 30000 }
     );
     return () => navigator.geolocation.clearWatch(watchId);
+  }, []);
+
+  // Listen for gas stops resolved from Map.tsx
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const stops = (e as CustomEvent<{ stops: ResolvedGasStop[] }>).detail.stops;
+      setGasStops(stops);
+    };
+    window.addEventListener('gas-stops-resolved', handler);
+    return () => window.removeEventListener('gas-stops-resolved', handler);
   }, []);
 
   // Dispatch center-GPS event to Map.tsx
@@ -98,9 +114,10 @@ export default function MobileLayout() {
       />
 
       {/* Map area — fills entire viewport; sheet overlays it */}
-      <div className="absolute inset-0 bg-slate-100 flex items-center justify-center">
-        <p className="text-gray-400 text-sm select-none">Map loads here</p>
-      </div>
+      <TripMap className="absolute inset-0" />
+
+      {/* Gas proximity warning banners — floats above bottom sheet */}
+      <WarningBanner alerts={alerts} onDismiss={dismissAlert} />
 
       {/* Bottom sheet — peek slot: MobileDayCard, expanded slot: V10-5 */}
       <MobileBottomSheet
