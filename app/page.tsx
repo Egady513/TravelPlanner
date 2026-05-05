@@ -13,9 +13,12 @@ import TopNav from "@/components/TopNav";
 import ScoutPanel from "@/components/ScoutPanel";
 import DashboardModal from "@/components/DashboardModal";
 import PreferencesModal from "@/components/PreferencesModal";
+import MobileLayout from "@/components/MobileLayout";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 export default function Home() {
   const { trip, setTrip, updateDestinationBrief } = useTrip();
+  const isMobile = useIsMobile();
   const [showWizard, setShowWizard] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showDashboard, setShowDashboard] = useState(false);
@@ -86,6 +89,19 @@ export default function Home() {
 
   // If trip exists, show map interface
   if (trip) {
+    // Mobile users get a dedicated layout instead of the Sidebar+Map desktop view
+    if (isMobile) {
+      return (
+        <>
+          <MobileLayout />
+          <ImportItinerary isOpen={showImport} onClose={() => setShowImport(false)} />
+          <ScoutPanel isOpen={showScout} onClose={() => setShowScout(false)} />
+          {showDashboard && <DashboardModal onClose={() => setShowDashboard(false)} />}
+          {showPreferences && <PreferencesModal onClose={() => setShowPreferences(false)} />}
+        </>
+      );
+    }
+
     return (
       <div className="flex flex-col h-screen">
         <TopNav
