@@ -12,16 +12,19 @@ interface MobileBottomSheetProps {
 }
 
 // CSS transform strings for each snap state
+// PEEK_HEIGHT must match the value in the sheet's height & content-area calculations
+const PEEK_HEIGHT = 170; // px visible above fold in peek state (extra 30px vs 140 accommodates toggle strip)
+
 function getTransform(state: SheetState, dragY: number): string {
   let base: string;
   switch (state) {
     case 'peek':
-      // Sits at bottom, 140px of sheet visible
-      base = 'translateY(0)';
+      // Push sheet down so only PEEK_HEIGHT px are visible
+      base = `translateY(calc(100% - ${PEEK_HEIGHT}px))`;
       break;
     case 'expanded':
-      // Pull sheet up so 65vh is visible
-      base = 'translateY(calc(-65vh + 140px))';
+      // Natural position: sheet fills from bottom upward (65vh + PEEK_HEIGHT visible)
+      base = 'translateY(0)';
       break;
     case 'hidden':
       // Fully off-screen below viewport
@@ -92,7 +95,7 @@ export default function MobileBottomSheet({
         className="fixed bottom-0 left-0 right-0 z-40 flex flex-col rounded-t-2xl bg-white shadow-2xl"
         style={{
           // Sheet height: tall enough to contain all content when expanded
-          height: 'calc(65vh + 140px)',
+          height: `calc(65vh + ${PEEK_HEIGHT}px)`,
           transform,
           transition,
           // Only the sheet itself captures pointer events, not the space above it
@@ -149,7 +152,7 @@ export default function MobileBottomSheet({
         <div
           className="overflow-hidden"
           style={{
-            height: 140 - 28, // 140px snap - handle area (~28px)
+            height: PEEK_HEIGHT - 28, // peek snap height minus handle area (~28px)
             opacity: state === 'expanded' ? 0 : 1,
             transition: 'opacity 0.2s',
             pointerEvents: state === 'expanded' ? 'none' : 'auto',

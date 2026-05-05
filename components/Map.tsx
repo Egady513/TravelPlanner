@@ -1025,8 +1025,8 @@ export default function TripMap(props: MapProps = {}) {
       <div className={`${className} relative`} style={{ visibility: (loading || error) ? 'hidden' : 'visible' }}>
         <div ref={mapRef} style={{ height: '100%' }} />
 
-        {/* Filter overlay panel — top-right corner, collapsible */}
-        {trip && !loading && !error && (
+        {/* Filter overlay panel — top-right corner, collapsible (desktop only) */}
+        {trip && !loading && !error && !isMobile && (
           <div className="absolute top-2 right-0 z-10 flex items-start">
             {/* Toggle tab — always visible on the left edge of the panel */}
             <button

@@ -20,7 +20,7 @@ export default function WarningBanner({ alerts, onDismiss }: WarningBannerProps)
   return (
     <div
       className="fixed left-0 right-0 z-40 flex flex-col gap-1.5 px-3"
-      style={{ bottom: '152px' }}
+      style={{ bottom: '178px' }}
     >
       {visibleAlerts.map(alert => (
         <div

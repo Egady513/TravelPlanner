@@ -72,10 +72,14 @@ const ACTIVITY_EMOJIS: Partial<Record<ActivityType, string>> = {
 // ─── Props ───────────────────────────────────────────────────────────────────
 interface MobileDayCardProps {
   onExpand: () => void;
+  mode: 'all' | 'remaining';
+  onModeChange: (mode: 'all' | 'remaining') => void;
+  onCenterGPS: () => void;
+  hasGPS: boolean;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
-export default function MobileDayCard({ onExpand }: MobileDayCardProps) {
+export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGPS, hasGPS }: MobileDayCardProps) {
   const { trip, selectedDay, setSelectedDay } = useTrip();
 
   if (!trip || !trip.days.length) {
@@ -129,7 +133,46 @@ export default function MobileDayCard({ onExpand }: MobileDayCardProps) {
   const activeColor = getDayColor(activeDayIndex);
 
   return (
-    <div className="relative flex items-center select-none" style={{ height: 112 }}>
+    <div className="flex flex-col select-none" style={{ height: 142 }}>
+      {/* ── Mode toggle strip ────────────────────────────────────────────── */}
+      <div className="flex items-center gap-1.5 px-3 py-1 border-b border-gray-100 flex-shrink-0">
+        <button
+          onClick={() => onModeChange('all')}
+          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-colors ${
+            mode === 'all' ? 'bg-orange-500 text-white' : 'text-gray-500 hover:bg-gray-100'
+          }`}
+        >
+          All Trip
+        </button>
+        <button
+          onClick={() => hasGPS && onModeChange('remaining')}
+          disabled={!hasGPS}
+          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold transition-colors ${
+            mode === 'remaining' && hasGPS
+              ? 'bg-orange-500 text-white'
+              : hasGPS
+              ? 'text-gray-500 hover:bg-gray-100'
+              : 'text-gray-300 cursor-not-allowed'
+          }`}
+          title={!hasGPS ? 'Enable location to use' : undefined}
+        >
+          Remaining
+        </button>
+        <div className="flex-1" />
+        <button
+          onClick={() => hasGPS && onCenterGPS()}
+          disabled={!hasGPS}
+          className={`text-base px-2 py-0.5 rounded-full transition-colors ${
+            hasGPS ? 'text-gray-500 hover:bg-gray-100' : 'text-gray-300 cursor-not-allowed'
+          }`}
+          title={hasGPS ? 'Center on your location' : 'Enable location to use'}
+          aria-label="Center map on your location"
+        >
+          ◉
+        </button>
+      </div>
+
+    <div className="relative flex items-center flex-1">
       {/* ── Left ghost sliver (prev day) ──────────────────────────────────── */}
       {prevDay ? (
         <button
@@ -281,6 +324,7 @@ export default function MobileDayCard({ onExpand }: MobileDayCardProps) {
       >
         <span className="text-lg text-gray-600 leading-none">▶</span>
       </button>
+    </div>
     </div>
   );
 }

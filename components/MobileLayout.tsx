@@ -6,7 +6,6 @@ import type { ResolvedGasStop } from '@/lib/useGasStations';
 import MobileBottomSheet from '@/components/MobileBottomSheet';
 import MobileDayCard from '@/components/MobileDayCard';
 import MobileDayDetail from '@/components/MobileDayDetail';
-import MobileTopBar from '@/components/MobileTopBar';
 import MobileAddActivity from '@/components/MobileAddActivity';
 import WarningBanner from '@/components/WarningBanner';
 import TripMap from '@/components/Map';
@@ -104,22 +103,16 @@ export default function MobileLayout() {
   };
 
   return (
-    <div className="fixed inset-0 md:hidden" style={{ touchAction: 'none' }}>
-      {/* Top floating bar */}
-      <MobileTopBar
-        mode={tripMode}
-        onModeChange={handleModeChange}
-        onCenterGPS={handleCenterGPS}
-        hasGPS={gpsPosition !== null}
-      />
-
-      {/* Map area — fills entire viewport; sheet overlays it */}
-      <TripMap className="absolute inset-0" />
+    <div className="fixed inset-0 md:hidden">
+      {/* Map fills entire viewport — sheet + controls overlay it from the bottom */}
+      <div className="absolute inset-0">
+        <TripMap />
+      </div>
 
       {/* Gas proximity warning banners — floats above bottom sheet */}
       <WarningBanner alerts={alerts} onDismiss={dismissAlert} />
 
-      {/* Bottom sheet — peek slot: MobileDayCard, expanded slot: V10-5 */}
+      {/* Bottom sheet — mode toggle lives inside the peek card */}
       <MobileBottomSheet
         state={sheetState}
         onStateChange={setSheetState}
@@ -130,7 +123,13 @@ export default function MobileLayout() {
           />
         }
       >
-        <MobileDayCard onExpand={() => setSheetState('expanded')} />
+        <MobileDayCard
+          onExpand={() => setSheetState('expanded')}
+          mode={tripMode}
+          onModeChange={handleModeChange}
+          onCenterGPS={handleCenterGPS}
+          hasGPS={gpsPosition !== null}
+        />
       </MobileBottomSheet>
 
       {showAddActivity && (
