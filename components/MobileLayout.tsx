@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import type { SheetState } from '@/hooks/useBottomSheet';
 import MobileBottomSheet from '@/components/MobileBottomSheet';
+import MobileDayCard from '@/components/MobileDayCard';
+import MobileDayDetail from '@/components/MobileDayDetail';
 
 export default function MobileLayout() {
   const [sheetState, setSheetState] = useState<SheetState>('peek');
@@ -14,19 +16,18 @@ export default function MobileLayout() {
         <p className="text-gray-400 text-sm select-none">Map loads here</p>
       </div>
 
-      {/* Bottom sheet — V10-4 will fill children, V10-5 will fill expandedContent */}
+      {/* Bottom sheet — peek slot: MobileDayCard, expanded slot: V10-5 */}
       <MobileBottomSheet
         state={sheetState}
         onStateChange={setSheetState}
         expandedContent={
-          <div className="px-4 py-4">
-            <p className="text-xs text-gray-400 italic">Full day list loads here (V10-5)</p>
-          </div>
+          <MobileDayDetail
+            onCollapse={() => setSheetState('peek')}
+            onAddActivity={() => setSheetState('peek')}
+          />
         }
       >
-        <div className="px-4 py-2">
-          <p className="text-xs text-gray-400 italic">Day cards load here (V10-4)</p>
-        </div>
+        <MobileDayCard onExpand={() => setSheetState('expanded')} />
       </MobileBottomSheet>
     </div>
   );
