@@ -9,6 +9,7 @@ import AddActivityForm from './AddActivityForm';
 import MarkerInfoWindow from './MarkerInfoWindow';
 import { calculateGasStops } from '@/lib/gasStops';
 import { useGasStations } from '@/lib/useGasStations';
+import { useIsMobile } from '@/hooks/useIsMobile';
 
 interface MapProps {
   center?: { lat: number; lng: number };
@@ -102,6 +103,7 @@ export default function TripMap(props: MapProps = {}) {
     zoom = 5,
     className = 'w-full h-full'
   } = props;
+  const isMobile = useIsMobile();
   const mapRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [loading, setLoading] = useState(true);
@@ -220,10 +222,11 @@ export default function TripMap(props: MapProps = {}) {
           center,
           zoom,
           mapId: 'DEMO_MAP_ID',  // required for AdvancedMarkerElement
-          mapTypeControl: true,
-          fullscreenControl: true,
+          gestureHandling: isMobile ? 'greedy' : 'cooperative',
+          mapTypeControl: isMobile ? false : true,
+          fullscreenControl: isMobile ? false : true,
           streetViewControl: false,
-          zoomControl: true,
+          zoomControl: isMobile ? false : true,
         });
 
         // Click to add activity
@@ -252,6 +255,18 @@ export default function TripMap(props: MapProps = {}) {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [retryKey]);
+
+  // Sync mobile-aware map options when isMobile changes (e.g. window resize)
+  useEffect(() => {
+    if (!map) return;
+    map.setOptions({
+      gestureHandling: isMobile ? 'greedy' : 'cooperative',
+      mapTypeControl: isMobile ? false : true,
+      fullscreenControl: isMobile ? false : true,
+      streetViewControl: false,
+      zoomControl: isMobile ? false : true,
+    });
+  }, [map, isMobile]);
 
   // Update markers when trip activities or filters change
   useEffect(() => {
