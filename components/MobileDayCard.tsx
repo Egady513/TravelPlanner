@@ -243,34 +243,33 @@ export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGP
         <div style={{ height: 3, background: `linear-gradient(90deg, ${activeColor}, ${activeColor}99)` }} />
 
         <div className="px-3 pt-2 pb-2">
-          {/* Day header + drive info */}
-          <div className="flex items-start justify-between mb-0.5">
+          {/* Date + drive time — always fits, never overflows */}
+          <div className="flex items-center justify-between mb-0.5">
             <p
               className="text-xs font-bold tracking-widest uppercase"
               style={{ color: activeColor }}
             >
               {formatDayHeader(activeDay)}
             </p>
-            {(routeLabel || driveTimeStr) && (
-              <div className="flex flex-col items-end ml-2 flex-shrink-0">
-                {routeLabel && (
-                  <span className="text-xs text-gray-500 font-medium whitespace-nowrap leading-tight">
-                    {routeLabel}
-                  </span>
-                )}
-                {driveTimeStr && (
-                  <span className="text-xs text-gray-400 whitespace-nowrap leading-tight">
-                    {driveTimeStr}
-                  </span>
-                )}
-              </div>
+            {driveTimeStr && (
+              <span className="text-xs font-semibold whitespace-nowrap ml-2 flex-shrink-0"
+                style={{ color: activeColor }}>
+                🚗 {driveTimeStr}
+              </span>
             )}
           </div>
 
           {/* City name */}
-          <p className="text-xl font-bold leading-tight truncate mb-1.5" style={{ color: '#0f172a' }}>
+          <p className="text-xl font-bold leading-tight truncate mb-0.5" style={{ color: '#0f172a' }}>
             {cityLabel || <span className="text-gray-300 italic font-normal text-base">Set location</span>}
           </p>
+
+          {/* Route label — lives below city name, truncates gracefully */}
+          {routeLabel && (
+            <p className="text-xs text-gray-400 truncate mb-1" style={{ fontWeight: 500 }}>
+              {routeLabel}
+            </p>
+          )}
 
           {/* Lodging pill */}
           {lodging ? (
