@@ -105,6 +105,9 @@ export default function TripMap(props: MapProps = {}) {
     className = 'w-full h-full'
   } = props;
   const isMobile = useIsMobile();
+  // Ref so closures (e.g. map click handler set up once in initMap) always see the current value
+  const isMobileRef = useRef(isMobile);
+  useEffect(() => { isMobileRef.current = isMobile; }, [isMobile]);
   const { position: gpsPosition } = useGeoLocation();
   const gpsMarkerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -249,10 +252,10 @@ export default function TripMap(props: MapProps = {}) {
           zoomControl: isMobile ? false : true,
         });
 
-        // Click to add activity (desktop only — mobile uses marker info bubbles)
+        // Click to add activity (desktop only — mobile uses day card "+ Add Activity" button)
         mapInstance.addListener('click', (e: google.maps.MapMouseEvent) => {
           markerInfoWindowRef.current?.close();
-          if (!isMobile && e.latLng) {
+          if (!isMobileRef.current && e.latLng) {
             setClickedCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
             setShowAddForm(true);
             setSelectedActivity(null);
@@ -328,7 +331,8 @@ export default function TripMap(props: MapProps = {}) {
 
       marker.addListener('click', () => {
         setShowAddForm(false);
-        if (isMobile) {
+        setSelectedActivity(null);
+        if (isMobileRef.current) {
           // On mobile: show a floating info bubble with a Navigate deep link
           markerInfoWindowRef.current?.close();
 
@@ -380,6 +384,7 @@ export default function TripMap(props: MapProps = {}) {
         } else {
           // On desktop: open the edit/info panel
           setSelectedActivity(activity);
+          setShowAddForm(false);
         }
       });
 

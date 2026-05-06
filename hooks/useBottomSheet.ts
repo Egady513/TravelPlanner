@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 
 export type SheetState = 'peek' | 'expanded' | 'hidden';
 
@@ -8,17 +8,14 @@ export type SheetState = 'peek' | 'expanded' | 'hidden';
 const DRAG_THRESHOLD = 60; // px to trigger a state change
 
 interface UseBottomSheetReturn {
-  state: SheetState;
   dragY: number;
   sheetRef: React.RefObject<HTMLDivElement>;
   handleDragStart: (e: React.TouchEvent) => void;
   handleDragMove: (e: React.TouchEvent) => void;
-  handleDragEnd: (e: React.TouchEvent) => void;
-  goTo: (state: SheetState) => void;
+  handleDragEnd: (externalState: SheetState, onStateChange: (s: SheetState) => void) => void;
 }
 
-export function useBottomSheet(initialState: SheetState = 'peek'): UseBottomSheetReturn {
-  const [state, setState] = useState<SheetState>(initialState);
+export function useBottomSheet(): UseBottomSheetReturn {
   const [dragY, setDragY] = useState(0);
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -27,11 +24,6 @@ export function useBottomSheet(initialState: SheetState = 'peek'): UseBottomShee
   const currentDragY = useRef<number>(0);
   const rafId = useRef<number | null>(null);
   const isDragging = useRef(false);
-
-  const goTo = useCallback((newState: SheetState) => {
-    setState(newState);
-    setDragY(0);
-  }, []);
 
   const handleDragStart = useCallback((e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
@@ -54,8 +46,9 @@ export function useBottomSheet(initialState: SheetState = 'peek'): UseBottomShee
     });
   }, []);
 
+  // handleDragEnd now receives the current authoritative state from the parent
   const handleDragEnd = useCallback(
-    (_e: React.TouchEvent) => {
+    (externalState: SheetState, onStateChange: (s: SheetState) => void) => {
       if (!isDragging.current) return;
       isDragging.current = false;
 
@@ -65,43 +58,35 @@ export function useBottomSheet(initialState: SheetState = 'peek'): UseBottomShee
       }
 
       const delta = currentDragY.current;
+      let nextState: SheetState = externalState;
 
-      // Determine next state based on current state + drag direction/magnitude
-      let nextState: SheetState = state;
-
-      if (state === 'peek') {
-        if (delta < -DRAG_THRESHOLD) {
-          // Dragged up from peek → expand
-          nextState = 'expanded';
-        } else if (delta > DRAG_THRESHOLD) {
-          // Dragged down from peek → hide
-          nextState = 'hidden';
-        }
-      } else if (state === 'expanded') {
-        if (delta > DRAG_THRESHOLD) {
-          // Dragged down from expanded → back to peek
-          nextState = 'peek';
-        }
-      } else if (state === 'hidden') {
-        if (delta < -DRAG_THRESHOLD) {
-          // Dragged up from hidden → peek
-          nextState = 'peek';
-        }
+      if (externalState === 'peek') {
+        if (delta < -DRAG_THRESHOLD) nextState = 'expanded';
+        else if (delta > DRAG_THRESHOLD) nextState = 'hidden';
+      } else if (externalState === 'expanded') {
+        if (delta > DRAG_THRESHOLD) nextState = 'peek';
+      } else if (externalState === 'hidden') {
+        if (delta < -DRAG_THRESHOLD) nextState = 'peek';
       }
 
-      // Snap to the target state (resets dragY)
-      goTo(nextState);
+      setDragY(0);
+      onStateChange(nextState);
     },
-    [state, goTo]
+    []
   );
 
+  // Cleanup RAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafId.current !== null) cancelAnimationFrame(rafId.current);
+    };
+  }, []);
+
   return {
-    state,
     dragY,
     sheetRef,
     handleDragStart,
     handleDragMove,
     handleDragEnd,
-    goTo,
   };
 }

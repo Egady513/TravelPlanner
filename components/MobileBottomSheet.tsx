@@ -35,7 +35,6 @@ function getTransform(state: SheetState, dragY: number): string {
   if (dragY === 0) return base;
 
   // Compose: apply base transform then the live drag offset
-  // We clamp drag to avoid over-pulling past the snap limits
   const clampedDrag = Math.max(-window.innerHeight * 0.65, Math.min(window.innerHeight, dragY));
   return `${base} translateY(${clampedDrag}px)`;
 }
@@ -46,27 +45,26 @@ export default function MobileBottomSheet({
   state,
   onStateChange,
 }: MobileBottomSheetProps) {
-  // We use the hook internally to manage drag; parent owns state via props.
   const {
     dragY,
     sheetRef,
     handleDragStart,
     handleDragMove,
     handleDragEnd,
-    goTo,
-  } = useBottomSheet(state);
-
-  // Sync goTo calls out to the parent
-  const handleGoTo = (newState: SheetState) => {
-    goTo(newState);
-    onStateChange(newState);
-  };
+  } = useBottomSheet();
 
   const isDragging = dragY !== 0;
   const transform = getTransform(state, isDragging ? dragY : 0);
   const transition = isDragging
     ? 'none'
     : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)';
+
+  // Tap the handle to toggle between states
+  const handleHandleTap = () => {
+    if (state === 'peek') onStateChange('hidden');
+    else if (state === 'expanded') onStateChange('peek');
+    else if (state === 'hidden') onStateChange('peek');
+  };
 
   return (
     <>
@@ -81,7 +79,7 @@ export default function MobileBottomSheet({
       {state === 'hidden' && (
         <button
           className="fixed bottom-6 right-4 z-50 flex items-center gap-1 rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow-lg active:scale-95 transition-transform"
-          onClick={() => handleGoTo('peek')}
+          onClick={() => onStateChange('peek')}
           aria-label="Show days"
         >
           <ChevronUp size={16} />
@@ -94,50 +92,23 @@ export default function MobileBottomSheet({
         ref={sheetRef}
         className="fixed bottom-0 left-0 right-0 z-40 flex flex-col rounded-t-2xl bg-white shadow-2xl"
         style={{
-          // Sheet height: tall enough to contain all content when expanded
           height: `calc(65vh + ${PEEK_HEIGHT}px)`,
           transform,
           transition,
-          // Only the sheet itself captures pointer events, not the space above it
           pointerEvents: 'auto',
           willChange: 'transform',
         }}
-        onTouchStart={(e) => {
-          // Store start position for drag delta calculation
-          if (sheetRef.current) {
-            sheetRef.current.dataset.touchStartY = String(e.touches[0].clientY);
-          }
-          handleDragStart(e);
-        }}
+        onTouchStart={handleDragStart}
         onTouchMove={handleDragMove}
-        onTouchEnd={(e) => {
-          if (sheetRef.current) {
-            sheetRef.current.dataset.touchEndY = String(e.changedTouches[0].clientY);
-          }
-          // Run hook's drag end (snaps internal state)
-          handleDragEnd(e);
-          // Derive final state and notify parent
-          const startY = parseFloat(sheetRef.current?.dataset.touchStartY ?? '0');
-          const endY = parseFloat(sheetRef.current?.dataset.touchEndY ?? '0');
-          const delta = endY - startY;
-          let next: SheetState = state;
-          if (state === 'peek') {
-            if (delta < -60) next = 'expanded';
-            else if (delta > 60) next = 'hidden';
-          } else if (state === 'expanded') {
-            if (delta > 60) next = 'peek';
-          } else if (state === 'hidden') {
-            if (delta < -60) next = 'peek';
-          }
-          onStateChange(next);
-        }}
+        onTouchEnd={() => handleDragEnd(state, onStateChange)}
         role="dialog"
         aria-label="Day list panel"
       >
-        {/* Drag handle */}
-        <div
-          className="flex flex-col items-center pt-2 pb-1 cursor-grab active:cursor-grabbing select-none"
-          aria-hidden="true"
+        {/* Drag handle — tappable to collapse/expand */}
+        <button
+          className="flex flex-col items-center pt-2 pb-1 w-full cursor-pointer select-none active:bg-gray-50 transition-colors rounded-t-2xl"
+          onClick={handleHandleTap}
+          aria-label={state === 'expanded' ? 'Collapse panel' : state === 'peek' ? 'Dismiss panel' : 'Show panel'}
         >
           <div className="h-1 w-9 rounded-full bg-gray-300" />
           {state === 'peek' && (
@@ -146,7 +117,7 @@ export default function MobileBottomSheet({
           {state === 'expanded' && (
             <ChevronUp size={16} className="mt-0.5 text-gray-400" />
           )}
-        </div>
+        </button>
 
         {/* Peek content — always rendered, hidden via opacity when expanded */}
         <div

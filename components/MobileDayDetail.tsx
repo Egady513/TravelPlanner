@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTrip } from '@/lib/store';
 import { Activity, Day, DrivingActivity, CampingSpot, ActivityType } from '@/types';
 import ActivityIcon from '@/components/ActivityIcon';
@@ -71,7 +72,9 @@ function formatDate(date?: Date | string): string {
 }
 
 export default function MobileDayDetail({ onCollapse, onAddActivity, onEditActivity }: MobileDayDetailProps) {
-  const { trip, selectedDay, setSelectedDay, removeActivity } = useTrip();
+  const { trip, selectedDay, setSelectedDay, removeActivity, setDayLocationLabel } = useTrip();
+  const [isEditingLabel, setIsEditingLabel] = useState(false);
+  const [labelDraft, setLabelDraft] = useState('');
 
   if (!trip || selectedDay === null) {
     return (
@@ -118,21 +121,49 @@ export default function MobileDayDetail({ onCollapse, onAddActivity, onEditActiv
             {day.date ? ` · ${formatDate(day.date)}` : ''}
           </p>
 
-          {/* City name */}
+          {/* City name — tap to edit */}
           {(() => {
             const driving = day.activities.find(
               a => a.type === 'driving' && !a.isContinuingStay
             ) as DrivingActivity | undefined;
-            const label =
+            const derivedLabel =
               day.locationLabel ||
               driving?.endLocation?.name ||
               day.lodgingActivity?.name ||
               day.activities.find(a => a.type !== 'driving' && !a.isContinuingStay)?.name ||
               day.activities.find(a => a.isContinuingStay)?.name ||
               '';
-            return (
-              <p className="text-xl font-bold text-gray-900 mt-0.5 truncate">
-                {label || <span className="text-gray-300 italic text-base font-normal">No location set</span>}
+            const handleLabelTap = () => {
+              setLabelDraft(derivedLabel);
+              setIsEditingLabel(true);
+            };
+            const handleLabelSave = () => {
+              setDayLocationLabel(day.dayNumber, labelDraft.trim());
+              setIsEditingLabel(false);
+            };
+            return isEditingLabel ? (
+              <input
+                autoFocus
+                value={labelDraft}
+                onChange={e => setLabelDraft(e.target.value)}
+                onBlur={handleLabelSave}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') handleLabelSave();
+                  if (e.key === 'Escape') setIsEditingLabel(false);
+                }}
+                onClick={e => e.stopPropagation()}
+                className="w-full text-xl font-bold text-gray-900 border-b-2 border-blue-400 outline-none bg-transparent mt-0.5"
+                placeholder="e.g. Tetons"
+                style={{ color: accentColor }}
+              />
+            ) : (
+              <p
+                className="text-xl font-bold text-gray-900 mt-0.5 truncate cursor-pointer active:text-blue-600 transition-colors"
+                onClick={handleLabelTap}
+                title="Tap to rename"
+              >
+                {derivedLabel || <span className="text-gray-300 italic text-base font-normal">Tap to set location</span>}
+                <span className="text-sm font-normal text-gray-300 ml-1.5">✏️</span>
               </p>
             );
           })()}
