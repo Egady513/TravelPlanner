@@ -154,7 +154,7 @@ export default function DayCard({ day, isSelected, onAddActivity }: DayCardProps
         {/* Day number + badges row */}
         <div className="flex items-center justify-between mb-1">
           <span className={`text-xs font-bold tracking-widest uppercase ${isSelected ? 'text-blue-500' : 'text-gray-400'}`}>
-            Day {day.dayNumber}
+            {day.date ? formatDate(day.date) : '—'}
           </span>
           <div className="flex items-center gap-1.5">
             {dogStatus === 'dog' && (

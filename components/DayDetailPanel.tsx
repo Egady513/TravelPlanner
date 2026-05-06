@@ -102,8 +102,9 @@ export default function DayDetailPanel({ day, onClose, onAddActivity }: DayDetai
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-xl flex-shrink-0">
           <div>
-            <h3 className="font-bold text-gray-900 text-lg">Day {day.dayNumber}</h3>
-            {day.date && <p className="text-sm text-gray-500">{formatDate(day.date)}</p>}
+            <h3 className="font-bold text-gray-900 text-lg">
+              {day.date ? formatDate(day.date) : day.locationLabel || 'Day details'}
+            </h3>
           </div>
           <div className="flex items-center gap-2">
             <button

@@ -115,8 +115,7 @@ export default function MobileDayDetail({ onCollapse, onAddActivity, onEditActiv
         <div className="flex-1 min-w-0">
           <p className="text-xs font-semibold tracking-widest uppercase leading-tight"
             style={{ color: accentColor }}>
-            Day {day.dayNumber}
-            {day.date ? ` · ${formatDate(day.date)}` : ''}
+            {day.date ? formatDate(day.date) : ''}
           </p>
 
           {/* City name — tap to edit */}
@@ -302,17 +301,17 @@ export default function MobileDayDetail({ onCollapse, onAddActivity, onEditActiv
         {prevDay ? (
           <button
             onClick={() => setSelectedDay(prevDay.dayNumber)}
-            className="text-sm text-gray-500 active:text-gray-900 py-2 px-3 -mx-1 rounded-xl transition-colors active:bg-white/50"
+            className="text-sm text-gray-500 active:text-gray-900 py-2 px-3 -mx-1 rounded-xl transition-colors active:bg-white/50 truncate max-w-[45%] text-left"
           >
-            ◀ Day {prevDay.dayNumber}
+            ◀ {prevDay.date ? formatDate(prevDay.date) : (prevDay.locationLabel || '…')}
           </button>
         ) : <span />}
         {nextDay ? (
           <button
             onClick={() => setSelectedDay(nextDay.dayNumber)}
-            className="text-sm text-gray-500 active:text-gray-900 py-2 px-3 -mx-1 rounded-xl transition-colors active:bg-white/50"
+            className="text-sm text-gray-500 active:text-gray-900 py-2 px-3 -mx-1 rounded-xl transition-colors active:bg-white/50 truncate max-w-[45%] text-right"
           >
-            Day {nextDay.dayNumber} ▶
+            {nextDay.date ? formatDate(nextDay.date) : (nextDay.locationLabel || '…')} ▶
           </button>
         ) : <span />}
       </div>

@@ -82,13 +82,13 @@ export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGP
   const nextDay = activeDayIndex < trip.days.length - 1 ? trip.days[activeDayIndex + 1] : null;
 
   const formatDayHeader = (day: Day): string => {
-    if (!day.date) return `DAY ${day.dayNumber}`;
+    if (!day.date) return '';
     const d = new Date(day.date);
-    if (isNaN(d.getTime())) return `DAY ${day.dayNumber}`;
+    if (isNaN(d.getTime())) return '';
     const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
     const month = d.toLocaleDateString('en-US', { month: 'short' });
     const date = d.getDate().toString().padStart(2, '0');
-    return `DAY ${day.dayNumber} · ${weekday} ${month} ${date}`;
+    return `${weekday} ${month} ${date}`;
   };
 
   const navigateTo = (day: Day) => {
@@ -308,10 +308,10 @@ export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGP
       {/* Swipe hint: prev / next day name in small ghost text */}
       <div className="flex justify-between px-4 pb-0.5 flex-shrink-0" style={{ minHeight: 16 }}>
         <span className="text-xs text-gray-300 truncate max-w-[40%]">
-          {prevDay ? `‹ ${getDerivedLabel(prevDay) || `Day ${prevDay.dayNumber}`}` : ''}
+          {prevDay ? `‹ ${getDerivedLabel(prevDay) || formatDayHeader(prevDay) || '…'}` : ''}
         </span>
         <span className="text-xs text-gray-300 truncate max-w-[40%] text-right">
-          {nextDay ? `${getDerivedLabel(nextDay) || `Day ${nextDay.dayNumber}`} ›` : ''}
+          {nextDay ? `${getDerivedLabel(nextDay) || formatDayHeader(nextDay) || '…'} ›` : ''}
         </span>
       </div>
     </div>
