@@ -132,6 +132,19 @@ export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGP
 
   const activeColor = getDayColor(activeDayIndex);
 
+  // Compute drive info for today: sum all driving segments
+  const drivingActs = (activeDay.activities ?? [])
+    .filter(a => a.type === 'driving' && !a.isContinuingStay) as DrivingActivity[];
+  const totalDriveHours = drivingActs.reduce((sum, d) => sum + (d.estimatedDriveHours ?? 0), 0);
+  const primaryDist = drivingActs.length === 1 ? (drivingActs[0].estimatedDriveDistance ?? '') : '';
+  const driveInfo = (() => {
+    if (totalDriveHours <= 0) return '';
+    const h = Math.floor(totalDriveHours);
+    const m = Math.round((totalDriveHours - h) * 60);
+    const timeStr = h > 0 && m > 0 ? `${h}h ${m}m` : h > 0 ? `${h}h` : `${m}m`;
+    return primaryDist ? `${timeStr} · ${primaryDist}` : timeStr;
+  })();
+
   return (
     <div className="flex flex-col select-none h-full">
       {/* ── Mode toggle strip ────────────────────────────────────────────── */}
@@ -219,13 +232,20 @@ export default function MobileDayCard({ onExpand, mode, onModeChange, onCenterGP
         <div style={{ height: 3, background: activeColor }} />
 
         <div className="px-3 pt-2 pb-2">
-          {/* Day header */}
-          <p
-            className="text-xs font-bold tracking-widest uppercase mb-0.5"
-            style={{ color: activeColor }}
-          >
-            {formatDayHeader(activeDay)}
-          </p>
+          {/* Day header + drive info */}
+          <div className="flex items-center justify-between mb-0.5">
+            <p
+              className="text-xs font-bold tracking-widest uppercase"
+              style={{ color: activeColor }}
+            >
+              {formatDayHeader(activeDay)}
+            </p>
+            {driveInfo && (
+              <span className="text-xs text-gray-400 font-medium whitespace-nowrap ml-2">
+                {driveInfo}
+              </span>
+            )}
+          </div>
 
           {/* City name */}
           <p className="text-xl font-bold text-gray-900 leading-tight truncate mb-1.5">

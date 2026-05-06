@@ -491,12 +491,23 @@ export default function TripMap(props: MapProps = {}) {
         });
         dayRoutePolylinesRef.current.push(hitArea);
 
-        hitArea.addListener('mouseover', (e: google.maps.MapMouseEvent) => {
-          showDriveTimeTooltip(e.latLng, hoverLabel);
-        });
-        hitArea.addListener('mouseout', () => {
-          driveTimeInfoWindow.current?.close();
-        });
+        // Desktop: hover shows drive-time tooltip
+        if (!isMobile) {
+          hitArea.addListener('mouseover', (e: google.maps.MapMouseEvent) => {
+            showDriveTimeTooltip(e.latLng, hoverLabel);
+          });
+          hitArea.addListener('mouseout', () => {
+            driveTimeInfoWindow.current?.close();
+          });
+        }
+
+        // Mobile: tap route → snap peek card to that day
+        if (isMobile) {
+          const tapDayNumber = day.dayNumber;
+          hitArea.addListener('click', () => {
+            window.dispatchEvent(new CustomEvent('mobile-day-change', { detail: { dayNumber: tapDayNumber } }));
+          });
+        }
       };
 
       if (directionsCache.current.has(cacheKey)) {
@@ -569,15 +580,24 @@ export default function TripMap(props: MapProps = {}) {
       ];
 
       const attachSegmentHover = (polyline: google.maps.Polyline, segCacheKey: string) => {
-        polyline.addListener('mouseover', (e: google.maps.MapMouseEvent) => {
-          // Use per-segment distance/time from DirectionsResult (cached)
-          if (segmentInfoCache.current.has(segCacheKey)) {
-            showDriveTimeTooltip(e.latLng, segmentInfoCache.current.get(segCacheKey)!);
-          }
-        });
-        polyline.addListener('mouseout', () => {
-          driveTimeInfoWindow.current?.close();
-        });
+        // Desktop only: hover shows drive-time tooltip
+        if (!isMobile) {
+          polyline.addListener('mouseover', (e: google.maps.MapMouseEvent) => {
+            if (segmentInfoCache.current.has(segCacheKey)) {
+              showDriveTimeTooltip(e.latLng, segmentInfoCache.current.get(segCacheKey)!);
+            }
+          });
+          polyline.addListener('mouseout', () => {
+            driveTimeInfoWindow.current?.close();
+          });
+        }
+        // Mobile: tap route → snap peek card to that day
+        if (isMobile) {
+          const tapDayNumber = drive.dayNumber;
+          polyline.addListener('click', () => {
+            window.dispatchEvent(new CustomEvent('mobile-day-change', { detail: { dayNumber: tapDayNumber } }));
+          });
+        }
       };
 
       const makeDashedPolyline = (path: google.maps.LatLng[] | google.maps.MVCArray<google.maps.LatLng>, segCacheKey: string) => {
