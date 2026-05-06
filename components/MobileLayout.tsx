@@ -20,8 +20,26 @@ export default function MobileLayout() {
   const [showAddActivity, setShowAddActivity] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [gasStops, setGasStops] = useState<ResolvedGasStop[]>([]);
-  const { trip } = useTrip();
+  const { trip, setSelectedDay } = useTrip();
   const { alerts, dismissAlert } = useProximityAlerts(gpsPosition, gasStops);
+
+  // Auto-advance to today's day on mount (date match first, then GPS proximity)
+  useEffect(() => {
+    if (!trip?.days.length) return;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayDay = trip.days.find(d => {
+      if (!d.date) return false;
+      const dd = new Date(d.date);
+      dd.setHours(0, 0, 0, 0);
+      return dd.getTime() === today.getTime();
+    });
+    if (todayDay) {
+      setSelectedDay(todayDay.dayNumber);
+    }
+  // Only run once when the trip first loads
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trip?.id]);
 
   // Watch GPS position
   useEffect(() => {

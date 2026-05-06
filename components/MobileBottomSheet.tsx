@@ -87,16 +87,21 @@ export default function MobileBottomSheet({
         </button>
       )}
 
-      {/* Bottom sheet */}
+      {/* Bottom sheet — frosted glass panel */}
       <div
         ref={sheetRef}
-        className="fixed bottom-0 left-0 right-0 z-40 flex flex-col rounded-t-2xl bg-white shadow-2xl"
+        className="fixed bottom-0 left-0 right-0 z-40 flex flex-col rounded-t-2xl"
         style={{
           height: `calc(65vh + ${PEEK_HEIGHT}px)`,
           transform,
           transition,
           pointerEvents: 'auto',
           willChange: 'transform',
+          background: 'rgba(248,250,252,0.94)',
+          backdropFilter: 'blur(32px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(32px) saturate(180%)',
+          borderTop: '1px solid rgba(255,255,255,0.7)',
+          boxShadow: '0 -4px 40px rgba(0,0,0,0.14), 0 -1px 0 rgba(255,255,255,0.9) inset',
         }}
         onTouchStart={handleDragStart}
         onTouchMove={handleDragMove}
@@ -106,16 +111,16 @@ export default function MobileBottomSheet({
       >
         {/* Drag handle — tappable to collapse/expand */}
         <button
-          className="flex flex-col items-center pt-2 pb-1 w-full cursor-pointer select-none active:bg-gray-50 transition-colors rounded-t-2xl"
+          className="flex flex-col items-center pt-2 pb-1 w-full cursor-pointer select-none transition-colors rounded-t-2xl active:bg-white/40"
           onClick={handleHandleTap}
           aria-label={state === 'expanded' ? 'Collapse panel' : state === 'peek' ? 'Dismiss panel' : 'Show panel'}
         >
-          <div className="h-1 w-9 rounded-full bg-gray-300" />
+          <div className="h-1 w-10 rounded-full" style={{ background: 'rgba(0,0,0,0.18)' }} />
           {state === 'peek' && (
-            <ChevronDown size={16} className="mt-0.5 text-gray-400" />
+            <ChevronDown size={15} className="mt-0.5" style={{ color: 'rgba(0,0,0,0.28)' }} />
           )}
           {state === 'expanded' && (
-            <ChevronUp size={16} className="mt-0.5 text-gray-400" />
+            <ChevronUp size={15} className="mt-0.5" style={{ color: 'rgba(0,0,0,0.28)' }} />
           )}
         </button>
 
