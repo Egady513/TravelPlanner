@@ -309,17 +309,26 @@ export default function TripMap(props: MapProps = {}) {
     });
 
     allActivities.forEach(activity => {
+      // Driving markers are redundant on mobile — route lines already show the drive visually
+      if (isMobile && activity.type === 'driving') return;
+
+      // Glass marker: frosted white body + day-color accent ring (ties pin to its route)
+      const dayIdx = trip.days.findIndex(d => d.dayNumber === activity.dayNumber);
+      const dayColor = getDayColor(dayIdx >= 0 ? dayIdx : 0);
+
       const el = document.createElement('div');
       el.style.cssText = [
-        'width:34px', 'height:34px',
-        `background:${markerColors[activity.type]}`,
+        'width:32px', 'height:32px',
+        'background:rgba(255,255,255,0.88)',
+        'backdrop-filter:blur(10px) saturate(160%)',
+        '-webkit-backdrop-filter:blur(10px) saturate(160%)',
         'border-radius:50%',
-        'border:2px solid white',
+        `border:2px solid ${dayColor}`,
         'display:flex',
         'align-items:center',
         'justify-content:center',
-        'font-size:17px',
-        'box-shadow:0 2px 6px rgba(0,0,0,0.35)',
+        'font-size:15px',
+        'box-shadow:0 4px 16px rgba(0,0,0,0.16),0 1px 0 rgba(255,255,255,0.95) inset,0 0 0 1px rgba(255,255,255,0.6)',
         'cursor:pointer',
       ].join(';');
       el.textContent = activityEmojis[activity.type] ?? '📍';
@@ -903,29 +912,33 @@ export default function TripMap(props: MapProps = {}) {
       const el = document.createElement('div');
 
       if (stop.isLimitedGasArea) {
-        // Red warning marker for limited gas areas
+        // Glass warning marker for limited gas areas — red accent ring
         el.style.cssText = [
           'width:32px', 'height:32px',
-          'background:#dc2626',
+          'background:rgba(255,255,255,0.88)',
+          'backdrop-filter:blur(10px) saturate(160%)',
+          '-webkit-backdrop-filter:blur(10px) saturate(160%)',
           'border-radius:50%',
-          'border:2px solid white',
+          'border:2px solid #dc2626',
           'display:flex', 'align-items:center', 'justify-content:center',
           'font-size:14px',
-          'box-shadow:0 2px 6px rgba(0,0,0,0.4)',
+          'box-shadow:0 4px 16px rgba(220,38,38,0.25),0 1px 0 rgba(255,255,255,0.95) inset',
           'cursor:pointer',
         ].join(';');
         el.textContent = '⛽';
         el.title = `⚠️ Limited gas — ${stop.legLabel}`;
       } else {
-        // Amber fuel marker for normal stations
+        // Glass fuel marker for normal stations — amber accent ring
         el.style.cssText = [
           'width:28px', 'height:28px',
-          'background:#d97706',
+          'background:rgba(255,255,255,0.88)',
+          'backdrop-filter:blur(10px) saturate(160%)',
+          '-webkit-backdrop-filter:blur(10px) saturate(160%)',
           'border-radius:50%',
-          'border:2px solid white',
+          'border:2px solid #d97706',
           'display:flex', 'align-items:center', 'justify-content:center',
           'font-size:13px',
-          'box-shadow:0 2px 5px rgba(0,0,0,0.3)',
+          'box-shadow:0 3px 12px rgba(217,119,6,0.20),0 1px 0 rgba(255,255,255,0.95) inset',
           'cursor:pointer',
         ].join(';');
         el.textContent = '⛽';
