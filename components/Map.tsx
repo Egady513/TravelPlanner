@@ -175,7 +175,7 @@ export default function TripMap(props: MapProps = {}) {
   // InfoWindow for mobile marker tap bubbles (Navigate deep link)
   const markerInfoWindowRef = useRef<google.maps.InfoWindow | null>(null);
 
-  const { trip, selectedDay } = useTrip();
+  const { trip, selectedDay, setSelectedDay } = useTrip();
 
   // On mobile, auto-enable gas layer whenever the trip has a vehicle range configured
   useEffect(() => {
@@ -249,10 +249,10 @@ export default function TripMap(props: MapProps = {}) {
           zoomControl: isMobile ? false : true,
         });
 
-        // Click to add activity (and close any open marker info bubble)
+        // Click to add activity (desktop only — mobile uses marker info bubbles)
         mapInstance.addListener('click', (e: google.maps.MapMouseEvent) => {
           markerInfoWindowRef.current?.close();
-          if (e.latLng) {
+          if (!isMobile && e.latLng) {
             setClickedCoords({ lat: e.latLng.lat(), lng: e.latLng.lng() });
             setShowAddForm(true);
             setSelectedActivity(null);
@@ -331,8 +331,33 @@ export default function TripMap(props: MapProps = {}) {
         if (isMobile) {
           // On mobile: show a floating info bubble with a Navigate deep link
           markerInfoWindowRef.current?.close();
-          const iw = new google.maps.InfoWindow({
-            content: `
+
+          // Build info content — driving activities get enhanced bubble with route info
+          let infoContent: string;
+          if (activity.type === 'driving') {
+            const drive = activity as DrivingActivity;
+            const fromName = drive.startLocation?.name ?? '';
+            const toName = drive.endLocation?.name ?? '';
+            const hrs = Math.floor(drive.estimatedDriveHours ?? 0);
+            const mins = Math.round(((drive.estimatedDriveHours ?? 0) - hrs) * 60);
+            const timeStr = hrs > 0 && mins > 0 ? `${hrs}h ${mins}m` : hrs > 0 ? `${hrs}h` : mins > 0 ? `${mins}m` : '';
+            const distStr = drive.estimatedDriveDistance ? ` · ${drive.estimatedDriveDistance}` : '';
+            const destLat = drive.endLocation?.coordinates?.lat ?? drive.coordinates.lat;
+            const destLng = drive.endLocation?.coordinates?.lng ?? drive.coordinates.lng;
+            infoContent = `
+              <div style="font-family:system-ui;padding:8px 4px;min-width:180px">
+                <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px">🚗 ${fromName} → ${toName}</div>
+                ${timeStr ? `<div style="font-size:12px;color:#6b7280;margin-bottom:8px">${timeStr}${distStr}</div>` : ''}
+                <a href="https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=driving"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   style="display:block;background:#f97316;color:white;text-align:center;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;letter-spacing:0.01em">
+                  🧭 Navigate →
+                </a>
+              </div>
+            `;
+          } else {
+            infoContent = `
               <div style="font-family:system-ui;padding:8px 4px;min-width:160px">
                 <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px">${activityEmojis[activity.type]} ${activity.name}</div>
                 <div style="font-size:11px;color:#6b7280;margin-bottom:8px">Day ${activity.dayNumber}</div>
@@ -343,7 +368,11 @@ export default function TripMap(props: MapProps = {}) {
                   🧭 Navigate →
                 </a>
               </div>
-            `,
+            `;
+          }
+
+          const iw = new google.maps.InfoWindow({
+            content: infoContent,
             pixelOffset: new google.maps.Size(0, -10),
           });
           iw.open(map, marker);
@@ -501,11 +530,11 @@ export default function TripMap(props: MapProps = {}) {
           });
         }
 
-        // Mobile: tap route → snap peek card to that day
+        // Mobile: tap route → update day card (no map fitBounds)
         if (isMobile) {
           const tapDayNumber = day.dayNumber;
           hitArea.addListener('click', () => {
-            window.dispatchEvent(new CustomEvent('mobile-day-change', { detail: { dayNumber: tapDayNumber } }));
+            setSelectedDay(tapDayNumber);
           });
         }
       };
@@ -533,7 +562,7 @@ export default function TripMap(props: MapProps = {}) {
         console.warn(`[DayRoute] Failed day ${day.dayNumber}: ${status}`);
       });
     });
-  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip, formatDayLabel]);
+  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip, formatDayLabel, setSelectedDay, isMobile]);
 
   // Dashed polylines for driving activity start→end (per-segment via queue)
   useEffect(() => {
@@ -591,11 +620,11 @@ export default function TripMap(props: MapProps = {}) {
             driveTimeInfoWindow.current?.close();
           });
         }
-        // Mobile: tap route → snap peek card to that day
+        // Mobile: tap route → update day card (no map fitBounds)
         if (isMobile) {
           const tapDayNumber = drive.dayNumber;
           polyline.addListener('click', () => {
-            window.dispatchEvent(new CustomEvent('mobile-day-change', { detail: { dayNumber: tapDayNumber } }));
+            setSelectedDay(tapDayNumber);
           });
         }
       };
@@ -697,7 +726,7 @@ export default function TripMap(props: MapProps = {}) {
         });
       }
     });
-  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip, formatDayLabel]);
+  }, [map, trip, visibleTypes, selectedDays, showDriveTimeTooltip, formatDayLabel, setSelectedDay, isMobile]);
 
   // Dotted connector lines between consecutive activities within each day.
   // Connects: drive.endLocation → next activity, AND consecutive non-driving activities
