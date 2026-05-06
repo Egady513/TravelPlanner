@@ -133,6 +133,8 @@ export default function TripMap(props: MapProps = {}) {
 
   // Legend/filter panel collapsed state
   const [legendOpen, setLegendOpen] = useState(true);
+  // Mobile layer panel — toggled via 'mobile-toggle-layer-panel' custom event
+  const [mobileLayerOpen, setMobileLayerOpen] = useState(false);
 
   // Gas station layer state (off by default on desktop; auto-on for mobile when range is set)
   const [showGasLayer, setShowGasLayer] = useState(false);
@@ -1067,6 +1069,13 @@ export default function TripMap(props: MapProps = {}) {
     };
   }, [map]);
 
+  // Listen for mobile-toggle-layer-panel events dispatched by MobileDayCard ⊞ button
+  useEffect(() => {
+    const handleToggle = () => setMobileLayerOpen(o => !o);
+    window.addEventListener('mobile-toggle-layer-panel', handleToggle);
+    return () => window.removeEventListener('mobile-toggle-layer-panel', handleToggle);
+  }, []);
+
   // Listen for mobile-trip-mode-change events dispatched by MobileLayout
   useEffect(() => {
     const handleTripModeChange = (e: Event) => {
@@ -1086,6 +1095,84 @@ export default function TripMap(props: MapProps = {}) {
       {/* Map wrapper: relative so the filter overlay can be positioned absolutely inside it */}
       <div className={`${className} relative`} style={{ visibility: (loading || error) ? 'hidden' : 'visible' }}>
         <div ref={mapRef} style={{ height: '100%' }} />
+
+        {/* Mobile layer panel — compact sheet triggered by ⊞ button in MobileDayCard */}
+        {trip && !loading && !error && isMobile && mobileLayerOpen && (
+          <div
+            className="absolute top-2 right-2 z-50 rounded-2xl shadow-2xl overflow-hidden"
+            style={{
+              width: 200,
+              background: 'rgba(255,255,255,0.96)',
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
+              border: '1px solid rgba(255,255,255,0.7)',
+            }}
+          >
+            <div className="flex items-center justify-between px-3 pt-2.5 pb-1.5">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Layers</p>
+              <button onClick={() => setMobileLayerOpen(false)}
+                className="text-gray-400 active:text-gray-700 text-lg leading-none" aria-label="Close">✕</button>
+            </div>
+
+            <div className="px-3 pb-3 space-y-1.5">
+              {([
+                { type: 'trail' as ActivityType, label: 'Trails', emoji: '🥾' },
+                { type: 'restaurant' as ActivityType, label: 'Restaurants', emoji: '🍽️' },
+                { type: 'park' as ActivityType, label: 'Parks', emoji: '🏞️' },
+                { type: 'driving' as ActivityType, label: 'Driving', emoji: '🚗' },
+                { type: 'activity' as ActivityType, label: 'Activities', emoji: '🎡' },
+                { type: 'scenic' as ActivityType, label: 'Scenic', emoji: '🌄' },
+                { type: 'hotel' as ActivityType, label: 'Hotels', emoji: '🏨' },
+                { type: 'camping' as ActivityType, label: 'Camping', emoji: '⛺' },
+              ] as { type: ActivityType; label: string; emoji: string }[]).map(({ type, label, emoji }) => (
+                <label key={type} className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={visibleTypes.has(type)}
+                    onChange={e => setVisibleTypes(prev => {
+                      const next = new Set(prev);
+                      if (e.target.checked) next.add(type); else next.delete(type);
+                      return next;
+                    })}
+                    className="w-4 h-4 accent-orange-500"
+                  />
+                  <span className="text-sm text-gray-700">{emoji} {label}</span>
+                </label>
+              ))}
+
+              {trip.vehicleRangeMiles && trip.vehicleRangeMiles > 50 && (
+                <label className="flex items-center gap-2 cursor-pointer pt-1 border-t border-gray-100">
+                  <input type="checkbox" checked={showGasLayer}
+                    onChange={e => setShowGasLayer(e.target.checked)}
+                    className="w-4 h-4 accent-orange-500"
+                  />
+                  <span className="text-sm text-gray-700">⛽ Gas Stops</span>
+                </label>
+              )}
+
+              {/* Day filter chips */}
+              <div className="pt-1 border-t border-gray-100">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Days</p>
+                <div className="flex flex-wrap gap-1">
+                  <button onClick={() => setSelectedDays([])}
+                    className={`px-2 py-0.5 rounded-full text-xs border transition-colors ${selectedDays.length === 0 ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-300'}`}>
+                    All
+                  </button>
+                  {trip.days.map((day, idx) => {
+                    const c = getDayColor(idx);
+                    const active = selectedDays.includes(day.dayNumber);
+                    return (
+                      <button key={day.dayNumber}
+                        onClick={() => setSelectedDays(prev => prev.includes(day.dayNumber) ? prev.filter(d => d !== day.dayNumber) : [...prev, day.dayNumber])}
+                        style={active ? { backgroundColor: c, borderColor: c, color: 'white' } : { borderColor: c, color: c }}
+                        className="px-2 py-0.5 rounded-full text-xs border bg-white transition-colors">
+                        {day.dayNumber}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Filter overlay panel — top-right corner, collapsible (desktop only) */}
         {trip && !loading && !error && !isMobile && (

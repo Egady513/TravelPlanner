@@ -13,7 +13,7 @@ interface MobileBottomSheetProps {
 
 // CSS transform strings for each snap state
 // PEEK_HEIGHT must match the value in the sheet's height & content-area calculations
-export const PEEK_HEIGHT = 170; // px visible above fold in peek state
+export const PEEK_HEIGHT = 190; // px visible above fold in peek state
 
 function getTransform(state: SheetState, dragY: number): string {
   let base: string;
