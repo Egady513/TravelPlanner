@@ -1,7 +1,7 @@
 'use client';
 
 import { useTrip } from '@/lib/store';
-import { Day, DrivingActivity, CampingSpot, ActivityType } from '@/types';
+import { Activity, Day, DrivingActivity, CampingSpot, ActivityType } from '@/types';
 import ActivityIcon from '@/components/ActivityIcon';
 
 const DAY_COLORS = [
@@ -13,6 +13,7 @@ const DAY_COLORS = [
 interface MobileDayDetailProps {
   onCollapse: () => void;
   onAddActivity: () => void;
+  onEditActivity: (activity: Activity) => void;
 }
 
 interface LodgingInfo {
@@ -69,8 +70,7 @@ function formatDate(date?: Date | string): string {
   }).format(d);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default function MobileDayDetail({ onCollapse, onAddActivity }: MobileDayDetailProps) {
+export default function MobileDayDetail({ onCollapse, onAddActivity, onEditActivity }: MobileDayDetailProps) {
   const { trip, selectedDay, setSelectedDay, removeActivity } = useTrip();
 
   if (!trip || selectedDay === null) {
@@ -104,17 +104,15 @@ export default function MobileDayDetail({ onCollapse, onAddActivity }: MobileDay
   return (
     <div className="flex flex-col h-full">
       {/* Header row */}
-      <div
-        className="flex items-stretch px-4 pt-3 pb-2 gap-3"
-      >
+      <div className="flex items-center px-4 pt-3 pb-2 gap-3">
         {/* Left accent bar */}
         <div
-          className="w-1 rounded-full flex-shrink-0"
-          style={{ backgroundColor: accentColor, minHeight: '100%' }}
+          className="w-1 self-stretch rounded-full flex-shrink-0"
+          style={{ backgroundColor: accentColor }}
         />
 
         <div className="flex-1 min-w-0">
-          {/* DAY N · date small caps */}
+          {/* DAY N · date */}
           <p className="text-xs font-semibold tracking-widest uppercase text-gray-400 leading-tight">
             Day {day.dayNumber}
             {day.date ? ` · ${formatDate(day.date)}` : ''}
@@ -139,6 +137,15 @@ export default function MobileDayDetail({ onCollapse, onAddActivity }: MobileDay
             );
           })()}
         </div>
+
+        {/* Collapse back to map — clear 44px touch target */}
+        <button
+          onClick={onCollapse}
+          className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 active:bg-gray-200 transition-colors"
+          aria-label="Back to map"
+        >
+          <span className="text-lg leading-none">⌄</span>
+        </button>
       </div>
 
       {/* Lodging pill */}
@@ -176,22 +183,27 @@ export default function MobileDayDetail({ onCollapse, onAddActivity }: MobileDay
           listActivities.map(activity => (
             <div
               key={activity.id}
-              className="flex items-center gap-3 rounded-xl px-3 bg-gray-50 active:bg-gray-100 transition-colors"
-              style={{ minHeight: '48px' }}
+              className="flex items-center gap-3 rounded-xl px-3 bg-gray-50 active:bg-gray-100 transition-colors cursor-pointer"
+              style={{ minHeight: '52px' }}
+              onClick={() => onEditActivity(activity)}
+              role="button"
+              aria-label={`Edit ${activity.name}`}
             >
               {/* Icon */}
               <span className="flex-shrink-0">
                 <ActivityIcon type={activity.type as ActivityType} size={18} />
               </span>
 
-              {/* Name */}
+              {/* Name + times */}
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-gray-900 text-sm truncate">
                   {activity.name}
                 </p>
-                {activity.type === 'driving' && (activity as DrivingActivity).departureTime && (
+                {activity.type === 'driving' && (
+                  (activity as DrivingActivity).departureTime || (activity as DrivingActivity).arrivalTime
+                ) && (
                   <p className="text-xs text-gray-400">
-                    🕐 {(activity as DrivingActivity).departureTime}
+                    🕐 {(activity as DrivingActivity).departureTime ?? '?'}
                     {(activity as DrivingActivity).arrivalTime &&
                       ` → ${(activity as DrivingActivity).arrivalTime}`}
                   </p>
@@ -201,10 +213,13 @@ export default function MobileDayDetail({ onCollapse, onAddActivity }: MobileDay
                 )}
               </div>
 
-              {/* Remove button — always visible for touch targets */}
+              {/* Edit hint */}
+              <span className="flex-shrink-0 text-gray-300 text-xs mr-1">✏️</span>
+
+              {/* Remove button — stop propagation so it doesn't trigger edit */}
               <button
-                onClick={() => removeActivity(activity.id)}
-                className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 active:bg-red-100 transition-colors"
+                onClick={(e) => { e.stopPropagation(); removeActivity(activity.id); }}
+                className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 active:bg-red-100 transition-colors"
                 aria-label={`Remove ${activity.name}`}
               >
                 ✕

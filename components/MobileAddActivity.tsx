@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import type { Activity } from '@/types';
 import AddActivityForm from '@/components/AddActivityForm';
 
 interface MobileAddActivityProps {
   onClose: () => void;
+  existingActivity?: Activity;
 }
 
-export default function MobileAddActivity({ onClose }: MobileAddActivityProps) {
+export default function MobileAddActivity({ onClose, existingActivity }: MobileAddActivityProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
 
   // Prevent body scroll while sheet is open
@@ -48,7 +50,7 @@ export default function MobileAddActivity({ onClose }: MobileAddActivityProps) {
         }}
         role="dialog"
         aria-modal="true"
-        aria-label="Add Activity"
+        aria-label={existingActivity ? 'Edit Activity' : 'Add Activity'}
       >
         {/* Drag handle */}
         <div
@@ -60,7 +62,7 @@ export default function MobileAddActivity({ onClose }: MobileAddActivityProps) {
 
         {/* Form content */}
         <div className="px-1 pb-2">
-          <AddActivityForm onClose={onClose} />
+          <AddActivityForm existingActivity={existingActivity} onClose={onClose} />
         </div>
       </div>
 

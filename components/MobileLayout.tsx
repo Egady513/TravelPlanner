@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import type { SheetState } from '@/hooks/useBottomSheet';
 import type { ResolvedGasStop } from '@/lib/useGasStations';
+import type { Activity } from '@/types';
 import MobileBottomSheet from '@/components/MobileBottomSheet';
 import MobileDayCard from '@/components/MobileDayCard';
 import MobileDayDetail from '@/components/MobileDayDetail';
@@ -17,6 +18,7 @@ export default function MobileLayout() {
   const [tripMode, setTripMode] = useState<'all' | 'remaining'>('all');
   const [gpsPosition, setGpsPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [showAddActivity, setShowAddActivity] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [gasStops, setGasStops] = useState<ResolvedGasStop[]>([]);
   const { trip } = useTrip();
   const { alerts, dismissAlert } = useProximityAlerts(gpsPosition, gasStops);
@@ -120,6 +122,7 @@ export default function MobileLayout() {
           <MobileDayDetail
             onCollapse={() => setSheetState('peek')}
             onAddActivity={() => setShowAddActivity(true)}
+            onEditActivity={(activity) => setEditingActivity(activity)}
           />
         }
       >
@@ -132,8 +135,11 @@ export default function MobileLayout() {
         />
       </MobileBottomSheet>
 
-      {showAddActivity && (
-        <MobileAddActivity onClose={() => setShowAddActivity(false)} />
+      {(showAddActivity || editingActivity !== null) && (
+        <MobileAddActivity
+          onClose={() => { setShowAddActivity(false); setEditingActivity(null); }}
+          existingActivity={editingActivity ?? undefined}
+        />
       )}
     </div>
   );

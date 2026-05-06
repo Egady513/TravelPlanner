@@ -131,7 +131,7 @@ export default function TripMap(props: MapProps = {}) {
   // Legend/filter panel collapsed state
   const [legendOpen, setLegendOpen] = useState(true);
 
-  // Gas station layer state (off by default)
+  // Gas station layer state (off by default on desktop; auto-on for mobile when range is set)
   const [showGasLayer, setShowGasLayer] = useState(false);
 
   // Mobile trip mode state (for "Remaining" filter)
@@ -176,6 +176,13 @@ export default function TripMap(props: MapProps = {}) {
   const markerInfoWindowRef = useRef<google.maps.InfoWindow | null>(null);
 
   const { trip, selectedDay } = useTrip();
+
+  // On mobile, auto-enable gas layer whenever the trip has a vehicle range configured
+  useEffect(() => {
+    if (isMobile && trip?.vehicleRangeMiles && trip.vehicleRangeMiles > 50) {
+      setShowGasLayer(true);
+    }
+  }, [isMobile, trip?.vehicleRangeMiles]);
 
   // Helper: is a given day number currently selected?
   // Also filters out past days in mobile "remaining" mode.

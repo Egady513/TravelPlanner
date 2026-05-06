@@ -244,6 +244,20 @@ export default function AddActivityForm({ coordinates, onClose, existingActivity
     setArrivalTime(`${String(ah).padStart(2, '0')}:${String(am).padStart(2, '0')}`);
   }, [departureTime, estimatedDriveHours]);
 
+  // Reverse: auto-calculate departure from arrival time + drive hours
+  // Only fires when arrival is set but departure is still empty
+  useEffect(() => {
+    if (!arrivalTime || !estimatedDriveHours || estimatedDriveHours <= 0 || departureTime) return;
+    const [h, m] = arrivalTime.split(':').map(Number);
+    if (isNaN(h) || isNaN(m)) return;
+    const totalMins = h * 60 + m - Math.round(estimatedDriveHours * 60);
+    // Wrap around midnight safely
+    const normalizedMins = ((totalMins % (24 * 60)) + 24 * 60) % (24 * 60);
+    const dh = Math.floor(normalizedMins / 60);
+    const dm = normalizedMins % 60;
+    setDepartureTime(`${String(dh).padStart(2, '0')}:${String(dm).padStart(2, '0')}`);
+  }, [arrivalTime, estimatedDriveHours]);
+
   const handlePlaceSelected = (result: { name: string; coordinates: { lat: number; lng: number } }) => {
     setName(result.name);
     setParsedCoords(result.coordinates);
