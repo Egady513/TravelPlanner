@@ -1003,14 +1003,48 @@ export default function TripMap(props: MapProps = {}) {
     }
   }, [visibleTypes]);
 
-  // Fit map to selected day's activities when selectedDay changes
+  // Helper: find the "destination" of a day for mobile map focus.
+  // Returns the driving activity's end-location coords, or the last
+  // non-driving activity with valid coords, or the last valid coord overall.
+  const getDayDestination = useCallback((day: import('@/types').Day): { lat: number; lng: number } | null => {
+    const drives = (day.activities ?? []).filter(
+      a => a.type === 'driving' && !a.isContinuingStay
+    ) as DrivingActivity[];
+    // Last driving segment's end point (Vail → Pikes Peak → use Pikes Peak)
+    for (let i = drives.length - 1; i >= 0; i--) {
+      const c = drives[i].endLocation?.coordinates;
+      if (c && (c.lat !== 0 || c.lng !== 0)) return c;
+    }
+    // Fall back: last non-driving, non-continuing activity with valid coords
+    const nonDrive = (day.activities ?? []).filter(
+      a => a.type !== 'driving' && !a.isContinuingStay &&
+           a.coordinates && (a.coordinates.lat !== 0 || a.coordinates.lng !== 0)
+    );
+    if (nonDrive.length) return nonDrive[nonDrive.length - 1].coordinates;
+    // Last resort: any valid coord
+    const any = (day.activities ?? []).filter(
+      a => a.coordinates && (a.coordinates.lat !== 0 || a.coordinates.lng !== 0)
+    );
+    return any.length ? any[any.length - 1].coordinates : null;
+  }, []);
+
+  // Fit map when selectedDay changes.
+  // Mobile: pan to the day's destination (end point) — not the full route.
+  // Desktop: fitBounds on all activities (existing behaviour).
   useEffect(() => {
     if (!map || !trip || !selectedDay) return;
     const day = trip.days.find(d => d.dayNumber === selectedDay);
     if (!day) return;
+
+    if (isMobileRef.current) {
+      const dest = getDayDestination(day);
+      if (dest) { map.panTo(dest); map.setZoom(11); }
+      return;
+    }
+
+    // Desktop: fitBounds on all activities
     const acts = day.activities ?? [];
     if (acts.length === 0) return;
-
     if (acts.length === 1) {
       map.panTo(acts[0].coordinates);
       map.setZoom(12);
@@ -1019,9 +1053,11 @@ export default function TripMap(props: MapProps = {}) {
       acts.forEach(a => bounds.extend(a.coordinates));
       map.fitBounds(bounds, 80);
     }
-  }, [selectedDay, map, trip]);
+  }, [selectedDay, map, trip, getDayDestination]);
 
-  // Listen for mobile-day-change events dispatched by MobileDayCard
+  // Listen for mobile-day-change events (dispatched by MobileDayCard swipe nav).
+  // setSelectedDay above already triggers the pan; this listener is kept for any
+  // other callers that dispatch the event without updating selectedDay.
   useEffect(() => {
     if (!map || !trip) return;
 
@@ -1029,27 +1065,13 @@ export default function TripMap(props: MapProps = {}) {
       const detail = (e as CustomEvent<{ dayNumber: number }>).detail;
       const day = trip.days.find(d => d.dayNumber === detail.dayNumber);
       if (!day) return;
-
-      const acts = (day.activities ?? []).filter(
-        a => a.coordinates?.lat !== 0 || a.coordinates?.lng !== 0
-      );
-      if (acts.length === 0) return;
-
-      if (acts.length === 1) {
-        map.panTo(acts[0].coordinates);
-        map.setZoom(12);
-      } else {
-        const bounds = new google.maps.LatLngBounds();
-        acts.forEach(a => bounds.extend(a.coordinates));
-        map.fitBounds(bounds, { top: 100, bottom: 200, left: 40, right: 40 });
-      }
+      const dest = getDayDestination(day);
+      if (dest) { map.panTo(dest); map.setZoom(11); }
     };
 
-    window.addEventListener("mobile-day-change", handleMobileDayChange);
-    return () => {
-      window.removeEventListener("mobile-day-change", handleMobileDayChange);
-    };
-  }, [map, trip]);
+    window.addEventListener('mobile-day-change', handleMobileDayChange);
+    return () => window.removeEventListener('mobile-day-change', handleMobileDayChange);
+  }, [map, trip, getDayDestination]);
 
   // Listen for mobile-center-gps events dispatched by MobileLayout
   useEffect(() => {
