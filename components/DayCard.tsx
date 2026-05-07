@@ -6,11 +6,15 @@ import { useTrip } from '@/lib/store';
 import { fetchWeatherForLocation, getWeatherEmoji } from '@/lib/weather';
 import { getValidationEmoji } from '@/lib/validation';
 import ActivityIcon, { getActivityColor } from './ActivityIcon';
+import type { DraggableProvidedDragHandleProps } from '@hello-pangea/dnd';
 
 interface DayCardProps {
   day: Day;
   isSelected: boolean;
   onAddActivity?: () => void;
+  dragHandleProps?: DraggableProvidedDragHandleProps | null;
+  isDragging?: boolean;
+  onDelete?: () => void;
 }
 
 function getDogStatus(activities: Day['activities']) {
@@ -74,7 +78,7 @@ function getLodgingInfo(day: Day): LodgingInfo | null {
   };
 }
 
-export default function DayCard({ day, isSelected, onAddActivity }: DayCardProps) {
+export default function DayCard({ day, isSelected, onAddActivity, dragHandleProps, isDragging, onDelete }: DayCardProps) {
   const { setSelectedDay, removeActivity, setDayWeather, setDayLocationLabel } = useTrip();
   const dogStatus = getDogStatus(day.activities);
   const [isEditingLabel, setIsEditingLabel] = useState(false);
@@ -127,16 +131,24 @@ export default function DayCard({ day, isSelected, onAddActivity }: DayCardProps
 
   return (
     <div
-      className={`rounded-2xl cursor-pointer transition-all duration-200 overflow-hidden ${
-        isSelected
+      className={`group relative rounded-2xl cursor-pointer transition-all duration-200 overflow-hidden ${
+        isDragging
+          ? 'shadow-xl ring-2 ring-orange-400 ring-offset-2 rotate-1'
+          : isSelected
           ? 'shadow-lg ring-2 ring-blue-400 ring-offset-1'
           : 'shadow-sm hover:shadow-md'
       }`}
       style={{
-        background: isSelected
+        background: isDragging
+          ? 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)'
+          : isSelected
           ? 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)'
           : 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
-        border: isSelected ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+        border: isDragging
+          ? '1px solid #fb923c'
+          : isSelected
+          ? '1px solid #93c5fd'
+          : '1px solid #e2e8f0',
       }}
       onClick={() => setSelectedDay(day.dayNumber)}
     >
@@ -144,18 +156,41 @@ export default function DayCard({ day, isSelected, onAddActivity }: DayCardProps
       <div
         className="h-0.5 w-full"
         style={{
-          background: isSelected
+          background: isDragging
+            ? 'linear-gradient(90deg, #f97316, #fb923c)'
+            : isSelected
             ? 'linear-gradient(90deg, #3b82f6, #8b5cf6)'
             : 'linear-gradient(90deg, #cbd5e1, #e2e8f0)',
         }}
       />
 
       <div className="p-3">
-        {/* Day number + badges row */}
+        {/* Day header: drag handle + date + badges + delete */}
         <div className="flex items-center justify-between mb-1">
-          <span className={`text-xs font-bold tracking-widest uppercase ${isSelected ? 'text-blue-500' : 'text-gray-400'}`}>
-            {day.date ? formatDate(day.date) : '—'}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            {/* Drag handle — shown on hover */}
+            {dragHandleProps && (
+              <div
+                {...dragHandleProps}
+                onClick={e => e.stopPropagation()}
+                className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing p-0.5 -ml-1 rounded"
+                aria-label="Drag to reorder"
+                title="Drag to reorder"
+              >
+                <svg width="10" height="14" viewBox="0 0 10 14" fill="none" className="text-gray-300">
+                  <circle cx="2.5" cy="2.5" r="1.5" fill="currentColor" />
+                  <circle cx="7.5" cy="2.5" r="1.5" fill="currentColor" />
+                  <circle cx="2.5" cy="7" r="1.5" fill="currentColor" />
+                  <circle cx="7.5" cy="7" r="1.5" fill="currentColor" />
+                  <circle cx="2.5" cy="11.5" r="1.5" fill="currentColor" />
+                  <circle cx="7.5" cy="11.5" r="1.5" fill="currentColor" />
+                </svg>
+              </div>
+            )}
+            <span className={`text-xs font-bold tracking-widest uppercase ${isSelected ? 'text-blue-500' : 'text-gray-400'}`}>
+              {day.date ? formatDate(day.date) : '—'}
+            </span>
+          </div>
           <div className="flex items-center gap-1.5">
             {dogStatus === 'dog' && (
               <span className="text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">🐕</span>
@@ -170,6 +205,17 @@ export default function DayCard({ day, isSelected, onAddActivity }: DayCardProps
               <span className="text-xs text-gray-500 font-medium">
                 {getWeatherEmoji(day.weather)} {day.weather.high}°
               </span>
+            )}
+            {/* Delete button — shown on hover */}
+            {onDelete && (
+              <button
+                onClick={e => { e.stopPropagation(); onDelete(); }}
+                className="opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 flex items-center justify-center rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 text-xs leading-none flex-shrink-0"
+                aria-label="Delete day"
+                title="Delete day"
+              >
+                ✕
+              </button>
             )}
           </div>
         </div>

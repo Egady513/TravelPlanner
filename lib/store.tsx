@@ -21,6 +21,8 @@ interface TripContextType {
   removeActivity: (activityId: string) => void;
   updateActivity: (activityId: string, updates: Partial<Activity>) => void;
   reorderActivities: (dayNumber: number, activities: Activity[]) => void;
+  reorderDays: (orderedDayNumbers: number[]) => void;
+  removeDay: (dayNumber: number) => void;
   setDayWeather: (dayNumber: number, weather: WeatherData) => void;
   clearTrip: () => void;
   selectedDay: number | null;
@@ -220,6 +222,72 @@ export function TripProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // Reorder days by supplying a new ordering of day numbers.
+  // Renumbers days 1…N, recalculates dates from startDate, strips stale continuing-stays.
+  const reorderDays = useCallback((orderedDayNumbers: number[]) => {
+    setTripState(prev => {
+      if (!prev) return prev;
+      const dayMap = new Map(prev.days.map(d => [d.dayNumber, d]));
+      const startDate = new Date(prev.startDate);
+
+      const newDays: Day[] = orderedDayNumbers
+        .map(n => dayMap.get(n))
+        .filter((d): d is Day => d !== undefined)
+        .map((day, idx) => {
+          const newDate = new Date(startDate);
+          newDate.setDate(startDate.getDate() + idx);
+          return {
+            ...day,
+            dayNumber: idx + 1,
+            date: newDate,
+            // Strip continuing stays — stale after the day order changes
+            activities: day.activities
+              .filter(a => !a.isContinuingStay)
+              .map(a => ({ ...a, dayNumber: idx + 1 })),
+          };
+        });
+
+      const newEndDate = new Date(startDate);
+      if (newDays.length > 0) newEndDate.setDate(startDate.getDate() + newDays.length - 1);
+
+      const updatedTrip = { ...prev, days: newDays, endDate: newEndDate };
+      const validatedDays = validateTrip(updatedTrip);
+      return { ...updatedTrip, days: validatedDays };
+    });
+  }, []);
+
+  // Remove a day by day number. Remaining days are renumbered and redated from startDate.
+  // Strips continuing stays that were sourced from the deleted day.
+  const removeDay = useCallback((dayNumber: number) => {
+    setTripState(prev => {
+      if (!prev || prev.days.length <= 1) return prev;
+      const startDate = new Date(prev.startDate);
+
+      const newDays: Day[] = prev.days
+        .filter(d => d.dayNumber !== dayNumber)
+        .map((day, idx) => {
+          const newDate = new Date(startDate);
+          newDate.setDate(startDate.getDate() + idx);
+          return {
+            ...day,
+            dayNumber: idx + 1,
+            date: newDate,
+            // Strip continuing stays — may be orphaned after the referenced day is gone
+            activities: day.activities
+              .filter(a => !a.isContinuingStay)
+              .map(a => ({ ...a, dayNumber: idx + 1 })),
+          };
+        });
+
+      const newEndDate = new Date(startDate);
+      if (newDays.length > 0) newEndDate.setDate(startDate.getDate() + newDays.length - 1);
+
+      const updatedTrip = { ...prev, days: newDays, endDate: newEndDate };
+      const validatedDays = validateTrip(updatedTrip);
+      return { ...updatedTrip, days: validatedDays };
+    });
+  }, []);
+
   const addDay = useCallback(() => {
     setTripState(prev => {
       if (!prev) return prev;
@@ -289,7 +357,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     <TripContext.Provider
       value={{
         trip, setTrip, addActivity, removeActivity, updateActivity,
-        reorderActivities, setDayWeather, clearTrip,
+        reorderActivities, reorderDays, removeDay, setDayWeather, clearTrip,
         selectedDay, setSelectedDay, isSaving,
         logRemovedItem, applyRouteChange, addDay, updatePreferences, updateDestinationBrief,
         setDayLocationLabel, updateVehicleSettings,

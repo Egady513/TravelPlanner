@@ -7,9 +7,33 @@ import DayCard from './DayCard';
 import DayDetailPanel from './DayDetailPanel';
 import AddActivityForm from './AddActivityForm';
 import ScoutTip from '@/components/ScoutTip';
+import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 
 export default function Sidebar() {
-  const { trip, clearTrip, selectedDay, addDay } = useTrip();
+  const { trip, clearTrip, selectedDay, setSelectedDay, addDay, reorderDays, removeDay } = useTrip();
+
+  const handleDragEnd = (result: DropResult) => {
+    if (!result.destination || !trip) return;
+    if (result.source.index === result.destination.index) return;
+    const orderedNumbers = trip.days.map(d => d.dayNumber);
+    const [moved] = orderedNumbers.splice(result.source.index, 1);
+    orderedNumbers.splice(result.destination.index, 0, moved);
+    reorderDays(orderedNumbers);
+  };
+
+  const handleDeleteDay = (dayNumber: number) => {
+    if (!trip || trip.days.length <= 1) return;
+    const day = trip.days.find(d => d.dayNumber === dayNumber);
+    const label = day?.locationLabel || (day?.date
+      ? new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(day.date))
+      : `Day ${dayNumber}`);
+    if (!confirm(`Delete "${label}"? All activities on this day will be removed.\n\nThis cannot be undone.`)) return;
+    removeDay(dayNumber);
+    // If the deleted day was selected, move selection to nearest remaining day
+    if (selectedDay === dayNumber) {
+      setSelectedDay(Math.max(1, dayNumber - 1));
+    }
+  };
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showDetailPanel, setShowDetailPanel] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -100,16 +124,38 @@ export default function Sidebar() {
                 ))}
               </div>
             )}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {trip.days.map((day) => (
-                <DayCard
-                  key={day.dayNumber}
-                  day={day}
-                  isSelected={selectedDay === day.dayNumber}
-                  onAddActivity={() => setShowDetailPanel(true)}
-                />
-              ))}
-            </div>
+            <DragDropContext onDragEnd={handleDragEnd}>
+              <Droppable droppableId="day-list">
+                {(provided) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.droppableProps}
+                    className="flex-1 overflow-y-auto p-4 space-y-3"
+                  >
+                    {trip.days.map((day, index) => (
+                      <Draggable key={day.dayNumber} draggableId={`day-${day.dayNumber}`} index={index}>
+                        {(dragProvided, dragSnapshot) => (
+                          <div
+                            ref={dragProvided.innerRef}
+                            {...dragProvided.draggableProps}
+                          >
+                            <DayCard
+                              day={day}
+                              isSelected={selectedDay === day.dayNumber}
+                              onAddActivity={() => setShowDetailPanel(true)}
+                              dragHandleProps={dragProvided.dragHandleProps}
+                              isDragging={dragSnapshot.isDragging}
+                              onDelete={trip.days.length > 1 ? () => handleDeleteDay(day.dayNumber) : undefined}
+                            />
+                          </div>
+                        )}
+                      </Draggable>
+                    ))}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
+            </DragDropContext>
             {/* Add Day button */}
             <div className="px-4 pb-2">
               <button
