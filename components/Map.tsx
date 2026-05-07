@@ -309,8 +309,8 @@ export default function TripMap(props: MapProps = {}) {
     });
 
     allActivities.forEach(activity => {
-      // Driving markers are redundant on mobile — route lines already show the drive visually
-      if (isMobile && activity.type === 'driving') return;
+      // Driving markers are redundant on both platforms — route lines already show the drive visually
+      if (activity.type === 'driving') return;
 
       // Glass marker: frosted white body + day-color accent ring (ties pin to its route)
       const dayIdx = trip.days.findIndex(d => d.dayNumber === activity.dayNumber);
