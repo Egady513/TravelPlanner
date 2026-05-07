@@ -14,6 +14,7 @@ import ScoutPanel from "@/components/ScoutPanel";
 import DashboardModal from "@/components/DashboardModal";
 import PreferencesModal from "@/components/PreferencesModal";
 import MobileLayout from "@/components/MobileLayout";
+import TripPrintView from "@/components/TripPrintView";
 import { useIsMobile } from "@/hooks/useIsMobile";
 
 export default function Home() {
@@ -103,24 +104,27 @@ export default function Home() {
     }
 
     return (
-      <div className="flex flex-col h-screen">
-        <TopNav
-          onImport={() => setShowImport(true)}
-          onDashboard={() => setShowDashboard(true)}
-          onScout={() => setShowScout(prev => !prev)}
-          onPreferences={() => setShowPreferences(true)}
-        />
-        <main className="flex-1 flex overflow-hidden">
-          <Sidebar />
-          <div className="flex-1 relative">
-            <TripMap />
-          </div>
-        </main>
-        <ImportItinerary isOpen={showImport} onClose={() => setShowImport(false)} />
-        <ScoutPanel isOpen={showScout} onClose={() => setShowScout(false)} />
-        {showDashboard && <DashboardModal onClose={() => setShowDashboard(false)} />}
-        {showPreferences && <PreferencesModal onClose={() => setShowPreferences(false)} />}
-      </div>
+      <>
+        <div className="flex flex-col h-screen print:hidden">
+          <TopNav
+            onImport={() => setShowImport(true)}
+            onDashboard={() => setShowDashboard(true)}
+            onScout={() => setShowScout(prev => !prev)}
+            onPreferences={() => setShowPreferences(true)}
+          />
+          <main className="flex-1 flex overflow-hidden">
+            <Sidebar />
+            <div className="flex-1 relative">
+              <TripMap />
+            </div>
+          </main>
+          <ImportItinerary isOpen={showImport} onClose={() => setShowImport(false)} />
+          <ScoutPanel isOpen={showScout} onClose={() => setShowScout(false)} />
+          {showDashboard && <DashboardModal onClose={() => setShowDashboard(false)} />}
+          {showPreferences && <PreferencesModal onClose={() => setShowPreferences(false)} />}
+        </div>
+        <TripPrintView />
+      </>
     );
   }
 

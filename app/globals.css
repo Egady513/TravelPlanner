@@ -76,3 +76,22 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ── Print styles ─────────────────────────────────────────────── */
+@media print {
+  @page {
+    margin: 0.5in;
+    size: letter;
+  }
+
+  /* Force white backgrounds and black text for print accuracy */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Suppress browser-injected URL/title headers at top and bottom */
+  html {
+    height: auto;
+  }
+}

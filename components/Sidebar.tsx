@@ -119,7 +119,13 @@ export default function Sidebar() {
                 + Add Day
               </button>
             </div>
-            <div className="p-4 border-t border-gray-200">
+            <div className="p-4 border-t border-gray-200 space-y-2">
+              <button
+                onClick={() => window.print()}
+                className="w-full text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-100 py-2 px-3 rounded-md transition-colors border border-gray-200 flex items-center justify-center gap-2"
+              >
+                <span>📄</span> Export PDF
+              </button>
               <button
                 onClick={() => {
                   if (confirm('Are you sure you want to clear this trip? This cannot be undone.')) {
