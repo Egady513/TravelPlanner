@@ -1194,12 +1194,17 @@ export default function TripMap(props: MapProps = {}) {
                   {trip.days.map((day, idx) => {
                     const c = getDayColor(idx);
                     const active = selectedDays.includes(day.dayNumber);
+                    const chipDate = day.date
+                      ? new Date(day.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                      : `Day ${day.dayNumber}`;
+                    const chipLabel = day.locationLabel || chipDate;
                     return (
                       <button key={day.dayNumber}
                         onClick={() => setSelectedDays(prev => prev.includes(day.dayNumber) ? prev.filter(d => d !== day.dayNumber) : [...prev, day.dayNumber])}
                         style={active ? { backgroundColor: c, borderColor: c, color: 'white' } : { borderColor: c, color: c }}
-                        className="px-2 py-0.5 rounded-full text-xs border bg-white transition-colors">
-                        {day.dayNumber}
+                        className="px-2 py-0.5 rounded-full text-xs border bg-white transition-colors whitespace-nowrap"
+                        title={chipLabel !== chipDate ? `${chipDate} — ${chipLabel}` : chipDate}>
+                        {chipDate}
                       </button>
                     );
                   })}
@@ -1358,6 +1363,10 @@ export default function TripMap(props: MapProps = {}) {
                     {trip.days.map((day, idx) => {
                       const chipColor = getDayColor(idx);
                       const isActive = selectedDays.includes(day.dayNumber);
+                      const chipDate = day.date
+                        ? new Date(day.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                        : `Day ${day.dayNumber}`;
+                      const chipLabel = day.locationLabel || chipDate;
                       return (
                         <button
                           key={day.dayNumber}
@@ -1369,11 +1378,12 @@ export default function TripMap(props: MapProps = {}) {
                             );
                           }}
                           style={isActive ? { backgroundColor: chipColor, borderColor: chipColor, color: 'white' } : { borderColor: chipColor, color: chipColor }}
-                          className={`px-2 py-0.5 rounded-full text-xs border transition-colors ${
+                          className={`px-2 py-0.5 rounded-full text-xs border transition-colors whitespace-nowrap ${
                             isActive ? '' : 'bg-white hover:opacity-80'
                           }`}
+                          title={chipLabel !== chipDate ? `${chipDate} — ${chipLabel}` : chipDate}
                         >
-                          {day.dayNumber}
+                          {chipDate}
                         </button>
                       );
                     })}
