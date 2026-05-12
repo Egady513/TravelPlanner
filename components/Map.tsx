@@ -363,7 +363,7 @@ export default function TripMap(props: MapProps = {}) {
               <div style="font-family:system-ui;padding:8px 4px;min-width:180px">
                 <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px">🚗 ${fromName} → ${toName}</div>
                 ${timeStr ? `<div style="font-size:12px;color:#6b7280;margin-bottom:8px">${timeStr}${distStr}</div>` : ''}
-                <a href="https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=driving"
+                <a href="https://waze.com/ul?ll=${destLat},${destLng}&navigate=yes"
                    target="_blank"
                    rel="noopener noreferrer"
                    style="display:block;background:#f97316;color:white;text-align:center;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;letter-spacing:0.01em">
@@ -376,7 +376,7 @@ export default function TripMap(props: MapProps = {}) {
               <div style="font-family:system-ui;padding:8px 4px;min-width:160px">
                 <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px">${activityEmojis[activity.type]} ${activity.name}</div>
                 <div style="font-size:11px;color:#6b7280;margin-bottom:8px">Day ${activity.dayNumber}</div>
-                <a href="https://www.google.com/maps/dir/?api=1&destination=${activity.coordinates.lat},${activity.coordinates.lng}&travelmode=driving"
+                <a href="https://waze.com/ul?ll=${activity.coordinates.lat},${activity.coordinates.lng}&navigate=yes"
                    target="_blank"
                    rel="noopener noreferrer"
                    style="display:block;background:#f97316;color:white;text-align:center;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;letter-spacing:0.01em">
